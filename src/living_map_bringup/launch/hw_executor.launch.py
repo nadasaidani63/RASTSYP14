@@ -37,11 +37,12 @@ def amcl_nodes(context) -> list[Node]:
                  "robot_model_type": "nav2_amcl::DifferentialMotionModel",
                  "tf_broadcast": True,
                  "transform_tolerance": 0.5,
-                 "laser_max_range": float(platform()["slam"]["max_laser_range_m"]),
-                 "max_beams": 90,
+                 # ToF scanner: 72 points per sweep, about 2 m range, about one sweep per second.
+                 "laser_max_range": float(platform()["executor_scanner"]["max_range_m"]),
+                 "max_beams": int(platform()["executor_scanner"]["beams"]),
                  "min_particles": 300,
                  "max_particles": 1500,
-                 # Track encoders + gyro: tracks slip, so a little less trust than wheels would get.
+                 # Encoders + gyro: the base slips a little, so slightly less trust than ideal wheels.
                  # Without calibrated encoders (dead reckoning) raise these to 0.4.
                  "alpha1": 0.25, "alpha2": 0.25, "alpha3": 0.25, "alpha4": 0.25,
                  "update_min_d": 0.05,

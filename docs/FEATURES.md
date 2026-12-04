@@ -189,16 +189,19 @@
 
 | Feature | Description |
 |---|---|
-| ESP32 serial hub | `serial_hub` reads the robot ESP32 over UART (921600 baud): LD06 LiDAR scans, MPU6050 gyro, track encoders, payload sensors, LoRa lines; publishes them as ROS topics |
-| Tracked base driver | `base_driver` drives the two TP101 tracks through one L298N (Pi GPIO), turns `cmd_vel` into track speeds and publishes odometry |
-| Encoder odometry | Quadrature or single-channel track encoders counted by the ESP32 hardware counters; odometry fuses encoder speed with the gyro yaw rate |
-| Track speed control | Per-track PI loop with feed-forward and anti-windup when encoders are fresh; open loop otherwise |
-| Event fusion | `event_fusion` turns MQ2 gas, flame sensor, victim detections and the LiDAR into the same `DetectedEvent` messages the simulation uses |
-| Victim camera | `victim_camera` runs YOLO on the Pi Camera Module 3 (libcamera) or a USB webcam, with multi-frame voting and posture estimation |
-| Beacon dispenser | Servo gate on the Writer, commanded with `DROP`; answers with the beacons left; a failed drop falls back to manual placement |
+| ESP32 serial hub | `serial_hub` reads the robot ESP32 over UART (921600 baud): scans, MPU-6050 gyro, encoders, ultrasonic range, payload sensors, LoRa lines; publishes them as ROS topics |
+| Writer scanner | LD06 LiDAR (450 points, 12 m, 10 Hz), for SLAM |
+| Executor scanner | 3 VL53L0X time-of-flight sensors 120° apart on a servo: one sweep gives 72 points up to 2 m (~1 Hz), sent in the LD06 packet format so the same driver and AMCL use it |
+| Base driver | `base_driver` drives the two motors through one L298N (Pi GPIO), turns `cmd_vel` into left/right speeds and publishes odometry |
+| Encoder odometry | Optical fork encoders (single channel) counted by the ESP32 hardware counters; quadrature also supported; the Executor fuses the gyro yaw rate |
+| Speed control | Per-side PI loop with feed-forward and anti-windup when encoders are fresh; open loop otherwise |
+| Ultrasonic front stop | HC-SR04 on each robot (`/<robot>/ultrasonic`): forward speed is slowed below 0.35 m and cut below 0.15 m, independently of Nav2 |
+| Event fusion | `event_fusion` turns MQ2 gas, DHT22 heat (fire), victim detections and the scanner into the same `DetectedEvent` messages the simulation uses |
+| Victim camera (optional) | `victim_camera` runs YOLO on a Pi camera or USB webcam if one is fitted, with multi-frame voting and posture estimation |
+| Manual beacon placement | No dispenser: the Writer publishes where each beacon goes on `writer/beacon_drop_result`; a teammate places it and the LoRa WRITE is repeated until the beacon confirms |
 | Hardware launch files | `hw_writer`, `hw_executor`, `hw_gateway`, `hw_command_post`: Nav2 and SLAM parameters generated from `config/hardware/platform.yaml` (footprint, speeds, rates) |
 | Executor localization | AMCL in the Writer's inherited map |
-| Bench tools | `motor_test` (each track, encoder check), `gps_anchor_tool` (gateway GPS anchor from NMEA) |
+| Bench tools | `motor_test` (each motor, encoder check), `gps_anchor_tool` (gateway GPS anchor from the NEO-6M on the LoRa dongle) |
 
 ## LoRa beacon network (real radio)
 

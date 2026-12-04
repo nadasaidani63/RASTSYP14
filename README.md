@@ -31,11 +31,14 @@ inherited map and memories, acts on each target and writes the result back into 
 
 | Unit | Hardware | Software that runs on it |
 |---|---|---|
-| **Writer robot** | TP101 tracked chassis + 2 track encoders, Raspberry Pi 4 Model B, ESP32 + Ra-02 LoRa (433 MHz), LD06 LiDAR, MPU6050, MQ2 gas, flame and DHT22 sensors, Pi Camera Module 3, servo beacon dispenser | SLAM Toolbox, Nav2, frontier exploration, beacon placement, event fusion, YOLO victim detection |
-| **Executor robot** | Same base (Raspberry Pi 4 Model B, ESP32 + LoRa, LD06, MPU6050, encoders) | AMCL in the Writer's map, Nav2, mission execution, beacon write-back |
-| **5 beacons** | ESP32 + Ra-02 + battery | Store memories, advertise and relay them (mesh) |
-| **Gateway** | Raspberry Pi + LoRa USB dongle (+ optional GPS) | Receives memories, map → GPS conversion, store-and-forward uplink |
+| **Writer robot** | 2 motors + L298N + 2 optical fork encoders, Raspberry Pi 4 Model B, ESP32 + LoRa, LD06 LiDAR, HC-SR04 ultrasonic, MQ2 gas, DHT22 temperature/humidity (also detects fire by heat), 2200 mAh battery | SLAM Toolbox, Nav2, frontier exploration, beacon placement, event fusion |
+| **Executor robot** | Same base (2 motors, L298N, 2 encoders, Raspberry Pi 4 Model B, ESP32 + LoRa, 2200 mAh battery); scanner made of 3 VL53L0X time-of-flight sensors on a servo; MPU-6050; HC-SR04 | AMCL in the Writer's map, Nav2, mission execution, beacon write-back |
+| **5 beacons** | ESP32 + LoRa + small battery, on perforated boards | Store memories, advertise and relay them (mesh) |
+| **Gateway** | Laptop + LoRa USB dongle (ESP32 + LoRa) with the GY-NEO6MV2 GPS | Receives memories, map → GPS conversion, store-and-forward uplink |
 | **Command post** | Ubuntu laptop | Mission dispatch, live dashboard, E-STOP and recall |
+
+No camera is in the parts list: victim detection (YOLO) runs only if one is added. Beacons are
+placed by hand where the Writer asks, since there is no dispenser.
 
 The decision-making software is the same in simulation and on the robots. Only the layer that
 touches the world changes (Gazebo ↔ motor/sensor drivers, simulated radio ↔ real LoRa). The
@@ -160,7 +163,7 @@ It has no physics, SLAM or Nav2, so use it to explore the operator workflow, not
 | Challenge requirement | Implementation | Documentation |
 |---|---|---|
 | Writer autonomy in a GPS-denied environment | LiDAR SLAM, frontier exploration, Nav2, stuck detection, battery-aware return | [Architecture](docs/architecture.md) |
-| Beacon placement and drop mechanism | Event-standoff, entrance, junction, relay and spacing policies; servo dispenser with radio-confirmed write | [Beacon design](docs/beacon_protocol.md#2-deciding-what-to-record-and-where) · [Wiring](docs/IMPLEMENTATION_GUIDE.md) |
+| Beacon placement | Event-standoff, entrance, junction, relay and spacing policies; beacon placed by hand where the Writer asks, with radio-confirmed write | [Beacon design](docs/beacon_protocol.md#2-deciding-what-to-record-and-where) · [Wiring](docs/IMPLEMENTATION_GUIDE.md) |
 | Compact messages, RF broadcast and aging | 33-byte CRC-protected frame, LoRa mesh relay, per-event TTL | [Protocol](docs/beacon_protocol.md) |
 | Robot coordinates → real-world GPS | Map → gateway-relative ENU → WGS84, with compass bearings and a GPS-anchored gateway | [Coordinate frames](docs/coordinate_frames.md) |
 | Outside Network Area; no direct robot–command-post link | Gateway reception, translation, store-and-forward uplink, entrance briefing | [Data flow](docs/data_flow.md) |

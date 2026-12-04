@@ -2,13 +2,14 @@
 
 Runs on every machine:
   Writer / Executor Pi : robot ESP32 on the Pi UART (/dev/ttyAMA0, 921600 baud)
-  Gateway Pi           : LoRa USB dongle (/dev/ttyUSB0, 115200 baud) - only LoRa lines appear
+  Gateway laptop       : LoRa USB dongle (/dev/ttyUSB0, 115200 baud) - LoRa lines (+ GPS lines, ignored)
 
 Topics (``ns`` = /writer, /executor or /gateway):
   out  <ns>/lora/rx           std_msgs/String   "RX <rssi> <snr> <hex>" lines, unchanged
   out  <ns>/lora/tx_result    std_msgs/String   OK / ERR ... / PONG / STATUS ...
   out  <ns>/imu               sensor_msgs/Imu   MPU6050 (frame <robot>/base_link)
-  out  <ns>/scan              sensor_msgs/LaserScan  LD06 revolutions (frame <robot>/laser)
+  out  <ns>/scan              sensor_msgs/LaserScan  LD06 revolutions or ToF scanner sweeps (frame <robot>/laser)
+  out  <ns>/ultrasonic        sensor_msgs/Range  HC-SR04 front distance (frame <robot>/base_link)
   out  <ns>/battery           sensor_msgs/BatteryState  (only if the ESP32 measures it)
   out  <ns>/wheel_ticks       std_msgs/Int64MultiArray  [left, right, esp_ms] cumulative track encoder counts
   out  <ns>/payload/events    std_msgs/String   payload JSON lines (gas, fire, env, drop_result ...)
@@ -21,7 +22,7 @@ import time
 
 import rclpy
 from rclpy.node import Node
-from sensor_msgs.msg import BatteryState, Imu, LaserScan
+from sensor_msgs.msg import BatteryState, Imu, LaserScan, Range
 from std_msgs.msg import Int64MultiArray, String
 
 from living_map_lora.dongle_line import parse_line
@@ -51,6 +52,7 @@ class SerialHub(Node):
         self.imu_pub = self.create_publisher(Imu, f"{ns}/imu", 50)
         self.scan_pub = self.create_publisher(LaserScan, f"{ns}/scan", 10)
         self.battery_pub = self.create_publisher(BatteryState, f"{ns}/battery", 5)
+        self.range_pub = self.create_publisher(Range, f"{ns}/ultrasonic", 20)
         self.ticks_pub = self.create_publisher(Int64MultiArray, f"{ns}/wheel_ticks", 50)
         self.payload_pub = self.create_publisher(String, f"{ns}/payload/events", 20)
         self.create_subscription(String, f"{ns}/serial/tx", self.on_tx, 50)
@@ -147,6 +149,10 @@ class SerialHub(Node):
             self.ticks_pub.publish(Int64MultiArray(data=list(line.values)))
         elif line.kind == "battery":
             self._publish_battery(line.values[0])
+        elif line.kind == "range":
+            self._publish_range(line.values[0])
+        elif line.kind == "nmea":
+            pass                                        # GPS on the gateway dongle: read by gps_anchor_tool
         elif line.kind == "json":
             self.payload_pub.publish(String(data=line.text))
         elif line.kind == "comment":
@@ -179,6 +185,17 @@ class SerialHub(Node):
         msg.ranges = [float(r) for r in scan.ranges]
         msg.intensities = [float(i) for i in scan.intensities]
         self.scan_pub.publish(msg)
+
+    def _publish_range(self, metres: float) -> None:
+        msg = Range()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = f"{self.robot}/base_link"
+        msg.radiation_type = Range.ULTRASOUND
+        msg.field_of_view = 0.26                       # HC-SR04: about 15 degrees
+        msg.min_range = 0.02
+        msg.max_range = 2.0
+        msg.range = float(metres) if metres >= 0.0 else float("inf")   # -1 = no echo
+        self.range_pub.publish(msg)
 
     def _publish_battery(self, volts: float) -> None:
         msg = BatteryState()

@@ -1,15 +1,16 @@
-# Real-robot geometry and speeds (TP101 tank chassis, 2 track motors + encoders, 1 x L298N; Writer and Executor on a Raspberry Pi 4 Model B each).
+# Real-robot geometry and speeds (two-motor base + 2 optical encoders, 1 x L298N per robot;
+# Writer and Executor on a Raspberry Pi 4 Model B each; Writer: LD06 LiDAR, Executor: ToF scanner).
 # The hardware launch files read this file and generate Nav2 / SLAM parameter files
 # from config/nav2/*.yaml and config/slam/writer.yaml (written to $LIVING_MAP_RUNTIME_DIR),
 # so the simulation files stay untouched. MEASURE your robot and edit the values here.
 robot:
-  length_m: 0.21            # TP101 is 193 mm long: MEASURE with everything mounted (LiDAR, boards)
-  width_m: 0.17             # TP101 is 163 mm wide including the tracks
+  length_m: 0.21            # MEASURE with everything mounted (scanner, boards)
+  width_m: 0.17             # MEASURE including the wheels/tracks
   footprint_padding_m: 0.03
   inflation_radius_m: 0.25  # simulated Husky used 1.5 m: far too wide for a small tunnel
-  laser_x_m: 0.0            # LiDAR position on base_link (centre of the rotating head)
+  laser_x_m: 0.0            # scanner position on base_link (LiDAR head / servo axis)
   laser_y_m: 0.0
-  laser_z_m: 0.12            # TP101 is 60 mm high + LiDAR mount: MEASURE
+  laser_z_m: 0.12           # MEASURE: height of the scanner
   laser_yaw_rad: 0.0        # LiDAR 0 deg mark vs robot forward (see also serial_hub lidar_yaw_offset_deg)
 speeds:
   writer_linear_mps: 0.18   # explore slowly: dead-reckoning odometry, SLAM must keep up
@@ -28,6 +29,10 @@ slam:
   max_laser_range_m: 8.0       # LD06 is rated 12 m; beyond 8 m its returns are sparse
   minimum_travel_distance_m: 0.10
   minimum_travel_heading_rad: 0.15
+# Executor ToF scanner (3 x VL53L0X on a servo), used by AMCL.
+executor_scanner:
+  max_range_m: 2.0             # = TOF_MAX_MM in firmware/robot_esp32/robot_config.h
+  beams: 72
 # Executor mission geometry, scaled down from the simulated Husky values.
 executor:
   target_tolerance_m: 0.6
@@ -40,7 +45,7 @@ executor:
   fire_core_m: 0.4
   home_tolerance_m: 0.3
   pass_waypoint_m: 0.4
-# Beacon placement for a 5-beacon dispenser in a small arena.
+# Beacon placement: 5 beacons, placed by hand where the Writer asks (no dispenser fitted).
 beacons:
   beacon_capacity: 5
   event_reserve: 2

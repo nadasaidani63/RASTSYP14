@@ -4,7 +4,7 @@ The sensors say WHAT; this module says WHERE, in the SLAM ``map`` frame, so the
 Writer's beacon policy receives the same ``DetectedEvent`` as in simulation:
 
 * gas    MQ2 on the robot body      -> the robot's own position (the gas is here)
-* fire   IR flame sensor, forward   -> LiDAR range straight ahead, capped at fire_range_m
+* fire   DHT22 heat (or an optional IR flame sensor), forward -> LiDAR range ahead, capped
 * victim camera bearing (YOLO box) -> LiDAR range along that bearing (or a box-size guess)
 * blocked path                     -> LiDAR: forward obstacle closer than blocked_range_m
                                       for blocked_hold_s while the robot is told to advance

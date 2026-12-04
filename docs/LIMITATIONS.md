@@ -9,7 +9,7 @@ The project runs in two forms that share the same decision-making code:
 
 - **Simulation:** the complete three-robot mission (Writer, fire robot, rescue robot) in Gazebo
   Harmonic with ROS 2 Jazzy. All the recorded evidence in `docs/results/` comes from it.
-- **Physical prototype:** two tracked robots (Writer and Executor), five LoRa beacons, a gateway
+- **Physical prototype:** two robots (Writer and Executor), five LoRa beacons, a gateway
   and a command post, built with the [implementation guide](IMPLEMENTATION_GUIDE.md). Its drivers,
   firmware and launch files are unit-tested and compiled. Its real-world performance is measured
   with the guide's acceptance checklist (step 9), on the competition site.
@@ -20,17 +20,21 @@ fire robot is not built, and the prototype carries no extinguisher.
 ### Odometry
 
 The simulation uses Gazebo's ground-truth odometry and does not model drift. On the prototype the
-tracks slip, especially in turns. `base_driver` fuses the encoder speed with the gyro yaw rate, and
-SLAM (Writer) or AMCL (Executor) corrects the drift. The encoder scale must be calibrated on the
+wheels slip, and the single-channel encoders take the direction from the command. `base_driver`
+uses the encoder speed (plus the gyro yaw rate on the Executor, which carries the MPU-6050), and
+SLAM (Writer) or AMCL (Executor) corrects the drift. The Executor's ToF scanner sees only about
+2 m, about once per second, so AMCL needs walls within that range. The encoder scale must be calibrated on the
 real floor (implementation guide, step 6).
 
 ### Event sensing uses configured zones
 
 In simulation, events (victims, gas, fire) are detected using configured Gazebo zones:
 the `living_map_events` node publishes `DetectedEvent` messages when a robot enters a zone.
-On the prototype, `event_fusion` builds the same messages from the MQ2 gas sensor, the flame
-sensor and the LiDAR, and `victim_camera` detects people with YOLO. Their thresholds, and the
-victim distance estimated from the camera box, are approximations to calibrate on site.
+On the prototype, `event_fusion` builds the same messages from the MQ2 gas sensor, the DHT22
+temperature (fire by heat: only near the source, and slowly) and the LiDAR. Victims are detected
+with YOLO only if a camera is fitted (none is in the parts list). The thresholds, and the victim
+distance estimated from the camera box, are approximations to calibrate on site. Beacons are
+placed by hand where the Writer asks (no dispenser).
 
 ### Timed actions
 
