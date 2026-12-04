@@ -77,25 +77,23 @@ const long LIDAR_BAUD = 230400;
 const int  LIDAR_MOTOR_ON_LEVEL = 0;   // 0 = LOW, 1 = HIGH
 
 // 5b. ToF scanner: 3 x VL53L0X (I2C 21/22, 3V3) on one servo horn, 120 degrees apart.
-// The servo sweeps 115 degrees back and forth; each sensor covers its own third of the
-// circle, so one sweep gives a full 360 degree scan (72 points, 5 degree steps, ~1 scan/s).
+// The scanner code is YOURS: my_scanner.cpp (a starter is provided). It must print one line
+// per servo position, "S <servo_deg> <mm_1> <mm_2> <mm_3>" (0 = no return); the Pi turns
+// the sweeps into /executor/scan. Where each sensor points is set on the Pi side
+// (config/hardware/executor.yaml: tof_servo_start_deg, tof_mount_deg, tof_sweep_sign).
 // All three sensors start at I2C address 0x29: each XSHUT pin keeps one off while the
 // others get a new address (0x30, 0x31, 0x32) at power-on.
-// Library: "VL53L0X" by Pololu (Library Manager).
+// Libraries (starter): "Adafruit_VL53L0X" by Adafruit, "ESP32Servo" (Library Manager).
+// Pins: XSHUT on 25, 33, 15 (GPIO16/17 are the LD06 pins and GPIO18 is the LoRa SCK).
 #define TOF_SCANNER_ENABLED (SCANNER == SCANNER_TOF)
 const int PIN_SCAN_SERVO = 13;            // SG90/MG90 signal; servo on its own 5 V, common GND
 const int PIN_TOF_XSHUT[3] = {25, 33, 15};
 const uint8_t TOF_ADDR[3] = {0x30, 0x31, 0x32};
-// Where each sensor points at servo step 0, in degrees CLOCKWISE from the robot's front
-// (seen from above). Mount sensor 0 facing forward at step 0.
-const int TOF_MOUNT_DEG[3] = {0, 120, 240};
-const int SCAN_STEPS = 24;                // points per sensor per sweep
-const int SCAN_STEP_DEG = 5;              // 24 x 5 = 120 degrees per sensor
-const int SCAN_SERVO_START = 30;          // servo angle at step 0 (step 23 = 30 + 115 = 145)
-const int SCAN_SWEEP_SIGN = 1;            // +1 if a larger servo angle turns the sensors clockwise, else -1
+const int SCAN_SERVO_MIN = 30;            // servo sweep: 30 -> 145 -> 30 ... (115 degrees, 24 positions)
+const int SCAN_SERVO_MAX = 145;
+const int SCAN_STEP_DEG = 5;
 const unsigned long SCAN_SETTLE_MS = 45;  // servo move + one 33 ms measurement
-const int TOF_MAX_MM = 2000;              // farther (or no echo) = no return
-#define TOF_LONG_RANGE 1                  // long-range mode: up to ~2 m, a little noisier
+const int TOF_MAX_MM = 2000;              // farther (or no echo) = no return (0)
 
 // ======================================================================
 // 5c. Ultrasonic HC-SR04 (front, both robots) - TRIG -> GPIO2, ECHO -> divider -> GPIO35

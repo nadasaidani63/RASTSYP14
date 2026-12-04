@@ -8,7 +8,7 @@ Topics (``ns`` = /writer, /executor or /gateway):
   out  <ns>/lora/rx           std_msgs/String   "RX <rssi> <snr> <hex>" lines, unchanged
   out  <ns>/lora/tx_result    std_msgs/String   OK / ERR ... / PONG / STATUS ...
   out  <ns>/imu               sensor_msgs/Imu   MPU6050 (frame <robot>/base_link)
-  out  <ns>/scan              sensor_msgs/LaserScan  LD06 revolutions or ToF scanner sweeps (frame <robot>/laser)
+  out  <ns>/scan              sensor_msgs/LaserScan  LD06 revolutions ("L") or ToF scanner sweeps ("S") (frame <robot>/laser)
   out  <ns>/ultrasonic        sensor_msgs/Range  HC-SR04 front distance (frame <robot>/base_link)
   out  <ns>/battery           sensor_msgs/BatteryState  (only if the ESP32 measures it)
   out  <ns>/wheel_ticks       std_msgs/Int64MultiArray  [left, right, esp_ms] cumulative track encoder counts
@@ -29,6 +29,7 @@ from living_map_lora.dongle_line import parse_line
 
 from .drive import battery_percent
 from .ld06 import ScanAssembler, parse_packet
+from .tof_scan import TofSweepAssembler
 
 
 class SerialHub(Node):
@@ -42,6 +43,10 @@ class SerialHub(Node):
         self.declare_parameter("lidar_bins", 450)
         self.declare_parameter("lidar_range_max_m", 12.0)
         self.declare_parameter("lidar_min_intensity", 10)
+        # ToF scanner (your my_scanner.cpp): where each sensor points, see tof_scan.py
+        self.declare_parameter("tof_servo_start_deg", 30.0)
+        self.declare_parameter("tof_mount_deg", [0.0, 120.0, 240.0])
+        self.declare_parameter("tof_sweep_sign", 1)
         self.declare_parameter("battery_empty_v", 10.5)     # 3S Li-ion/LiPo
         self.declare_parameter("battery_full_v", 12.6)
         p = lambda n: self.get_parameter(n).value  # noqa: E731
@@ -60,6 +65,11 @@ class SerialHub(Node):
             bins=int(p("lidar_bins")), range_max=float(p("lidar_range_max_m")),
             min_intensity=int(p("lidar_min_intensity")),
             yaw_offset_rad=float(p("lidar_yaw_offset_deg")) * 3.141592653589793 / 180.0)
+        self.tof = TofSweepAssembler(
+            bins=int(p("lidar_bins")), range_max=float(p("lidar_range_max_m")),
+            yaw_offset_rad=float(p("lidar_yaw_offset_deg")) * 3.141592653589793 / 180.0,
+            servo_start_deg=float(p("tof_servo_start_deg")),
+            mount_deg=[float(m) for m in p("tof_mount_deg")], sweep_sign=int(p("tof_sweep_sign")))
         self._ser = None
         self._lock = threading.Lock()
         self._stop = False
@@ -142,6 +152,11 @@ class SerialHub(Node):
             except ValueError:
                 self.counts["bad"] += 1
                 return
+            if scan is not None:
+                self._publish_scan(scan)
+        elif line.kind == "tof":
+            self.counts["tof"] = self.counts.get("tof", 0) + 1
+            scan = self.tof.add(line.values[0], line.values[1:], time.monotonic())
             if scan is not None:
                 self._publish_scan(scan)
         elif line.kind == "encoder":
