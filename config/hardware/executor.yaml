@@ -6,10 +6,14 @@ serial_hub:
     robot_id: executor
     port: /dev/ttyAMA0          # Pi header UART (GPIO14 TXD -> ESP32 RX0, GPIO15 RXD <- ESP32 TX0). Pi 4: needs dtoverlay=disable-bt
     baud: 921600                # = LINK_BAUD in firmware/robot_esp32/robot_config.h
-    # ToF scanner: the ESP32 sends each servo sweep as LD06 packets (72 points, 5 deg apart).
+    # ToF scanner (your firmware/robot_esp32/my_scanner.cpp): "S <servo_deg> <mm> <mm> <mm>" lines,
+    # one scan per servo sweep (72 points, 5 deg apart).
     lidar_yaw_offset_deg: 0.0   # rotate until a wall in front of the robot shows at 0 deg in RViz
     lidar_bins: 72              # one bin per scanner point (5 deg)
     lidar_range_max_m: 2.0      # VL53L0X long-range mode (TOF_MAX_MM in robot_config.h)
+    tof_servo_start_deg: 30.0   # = SCAN_SERVO_MIN: the servo angle where sensor 1 faces forward
+    tof_mount_deg: [0.0, 120.0, 240.0]  # sensors 1, 2, 3: degrees CLOCKWISE from the front at that angle
+    tof_sweep_sign: 1           # -1 if a larger servo angle turns the sensors counter-clockwise
     battery_empty_v: 10.5       # 2200 mAh 3S LiPo (11.1 V). For a 2S pack: 7.0 / 8.4
     battery_full_v: 12.6
 base_driver:
