@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>living_map_beacons</name><version>0.1.0</version><description>LivingMap package</description>
+  <maintainer email="team@example.com">LivingMap Team</maintainer><license>Apache-2.0</license>
+  <exec_depend>rclpy</exec_depend><exec_depend>living_map_interfaces</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+<exec_depend>std_msgs</exec_depend><exec_depend>visualization_msgs</exec_depend><exec_depend>geometry_msgs</exec_depend><exec_depend>nav_msgs</exec_depend></package>
