@@ -137,4 +137,4 @@ tests only.
 - Unit and regression tests: `python3 -m pytest -q` (see the [test report](TEST_REPORT.md)).
 - Native checks: `tests/native/verify_planner_fallback.cpp`, `tests/native/verify_slam_grid_extents.cpp`.
 - Missions: `./scripts/run_demo.sh`, then **Run full demo** with the **Returns** outcome
-  ([simulation guide](../instructions.md)).
+  ([simulation guide](SIMULATION_GUIDE.md)).

@@ -10,8 +10,15 @@ underground to the moment the next robot uses it.
 | Document | Purpose |
 |---|---|
 | [Implementation guide](IMPLEMENTATION_GUIDE.md) | **Prototype, step by step:** parts, wiring, flashing, computer setup, bench tests, calibration, site configuration, mission run, acceptance checklist, troubleshooting |
-| [Simulation guide](../instructions.md) | Install, build and run the Gazebo simulation and its dashboard |
+| [Simulation guide](SIMULATION_GUIDE.md) | Install, build and run the Gazebo simulation and its dashboard |
+| [Firmware: what to flash](../firmware/README.md) | Which sketch goes on each ESP32 board, libraries, how to change the radio code |
 | [Demonstration procedure](DEMONSTRATION.md) | Step-by-step demonstration: full simulation, headless check, ROS-free simulator |
+
+## Who built what
+
+| Document | Purpose |
+|---|---|
+| [Phase 2 teams](TEAMS.md) | The 8 teams, where each one's work lives in this repository, and what was adapted during integration |
 
 ## How it works
 

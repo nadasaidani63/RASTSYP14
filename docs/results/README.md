@@ -20,7 +20,7 @@ current default includes two gas hazards and waits for both before automatically
 ending the Writer's sortie. Recorded results are evidence for their respective
 scenarios, rather than a guarantee for every layout or exploration order.
 
-Run the submitted configuration using the [installation and demo instructions](../../instructions.md).
+Run the submitted configuration using the [installation and demo instructions](../SIMULATION_GUIDE.md).
 The technical report is not included in this archive.
 
 ## Reading the plots

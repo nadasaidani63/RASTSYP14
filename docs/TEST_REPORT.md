@@ -7,8 +7,8 @@
 
 | Metric | Value |
 |---|---|
-| Collected | 439 |
-| Passed | 428 |
+| Collected | 487 |
+| Passed | 476 |
 | Skipped | 11 (Writer node and ROS serialization tests that need `rclpy` / `ament_index_python`; they run on a ROS 2 machine) |
 | Failed | 0 |
 | Duration | ~30 s (the standalone end-to-end missions take most of it) |
@@ -21,7 +21,7 @@ Reproduce with `python3 -m pytest -q` from the repository root, after
 - **Covered:** every pure-Python module (protocol, aging, placement, radio mesh,
   link model, gateway translation and forwarding, transport, executor route and
   policy, frontier selection, battery, command-post controller, fleet tracker,
-  E-STOP logic, web API), the real-robot drivers (track mixing, encoder odometry,
+  E-STOP logic, web API), the firmware copies (shared radio files and settings identical on every board), the real-robot drivers (track mixing, encoder odometry,
   track speed loop, LiDAR/IMU/encoder line parsing, camera voting), the LoRa
   bridge and the gateway uplink, the hardware launch parameters generated from
   `config/hardware/platform.yaml`, the dashboard's static assets, and **complete operator

@@ -1,7 +1,7 @@
 # LivingMap — simulation guide (installation and demo run)
 
 This guide prepares a fresh computer and runs the complete mine simulation
-(for the physical prototype, see [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md)):
+(for the physical prototype, see [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md)):
 Writer exploration, SLAM, beacon memories, fire suppression and victim assistance.
 Run the commands in **Bash**. Examples use `~/RASTSYP14`; change that path if you
 extract the project elsewhere.
