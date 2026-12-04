@@ -22,7 +22,7 @@
 In terminal 1:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 mkdir -p runtime
 ./scripts/run_demo.sh 2>&1 | tee runtime/demo.log
 ```
@@ -35,7 +35,7 @@ Wait for:
 In terminal 2:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 ./scripts/health_check.sh
 ```
 
@@ -153,7 +153,7 @@ This clears persistent beacon state and runtime files for a clean replay.
 For demonstration without ROS 2 or Gazebo (e.g., on a laptop without GPU):
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 python3 tools/headless_demo.py
 ```
 

@@ -5,4 +5,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox \
     ros-jazzy-ros-gz ros-jazzy-rviz2 ros-jazzy-rqt-graph \
     && rm -rf /var/lib/apt/lists/*
-WORKDIR /workspaces/IEEE_TSYP
+WORKDIR /workspaces/RASTSYP14

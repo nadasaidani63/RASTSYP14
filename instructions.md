@@ -3,7 +3,7 @@
 This guide prepares a fresh computer and runs the complete mine simulation
 (for the physical prototype, see [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md)):
 Writer exploration, SLAM, beacon memories, fire suppression and victim assistance.
-Run the commands in **Bash**. Examples use `~/IEEE_TSYP`; change that path if you
+Run the commands in **Bash**. Examples use `~/RASTSYP14`; change that path if you
 extract the project elsewhere.
 
 ## 1. Prepare the computer
@@ -44,16 +44,16 @@ sudo apt update
 sudo apt install -y git curl ca-certificates build-essential python3
 ```
 
-Clone the implementation branch:
+Clone the project:
 
 ```bash
 cd ~
-git clone --branch complete-implementation https://github.com/aminebensaid66/IEEE_TSYP.git
-cd ~/IEEE_TSYP
+git clone https://github.com/nadasaidani63/RASTSYP14.git ~/RASTSYP14
+cd ~/RASTSYP14
 ```
 
-If you received the project as a ZIP or folder, extract it to `~/IEEE_TSYP` and
-start with `cd ~/IEEE_TSYP`. Use the submitted revision for the evaluation.
+If you received the project as a ZIP or folder, extract it to `~/RASTSYP14` and
+start with `cd ~/RASTSYP14`. Use the submitted revision for the evaluation.
 
 If an extracted archive has lost executable permissions:
 
@@ -68,7 +68,7 @@ chmod +x scripts/*.sh
 Run this once from the project root:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 ./scripts/bootstrap.sh
 ```
 
@@ -94,7 +94,7 @@ instead of this script, then continue with step 4.
 ## 4. Build the project
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 ./scripts/build.sh
 ```
 
@@ -107,7 +107,7 @@ The project scripts source ROS, activate `.venv` and load the workspace. For
 direct `ros2` commands in a new terminal, load the same environment:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 source scripts/_env.sh
 ```
 
@@ -122,7 +122,7 @@ Optional automated checks:
 In **terminal 1**:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 mkdir -p runtime
 ./scripts/run_demo.sh 2>&1 | tee runtime/demo.log
 ```
@@ -134,7 +134,7 @@ long distance link and browser application.
 In **terminal 2**, after the windows appear:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 ./scripts/health_check.sh
 xdg-open http://localhost:8081
 ```
@@ -188,7 +188,7 @@ speed for the initial evaluation.
 Press **Ctrl+C** in terminal 1. For a clean replay:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 ./scripts/reset_demo.sh
 ./scripts/run_demo.sh 2>&1 | tee runtime/demo.log
 ```
@@ -215,7 +215,7 @@ fi
 Load the environment and inspect package discovery:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 source scripts/_env.sh
 ros2 pkg prefix ros_gz_sim
 ros2 pkg prefix slam_toolbox
@@ -240,7 +240,7 @@ Ubuntu apt sources. [ROS 2 Jazzy installation guide](https://docs.ros.org/en/jaz
 Inspect the current log and simulation clock:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 source scripts/_env.sh
 tail -n 80 runtime/demo.log
 timeout 10 ros2 topic echo /clock --once
@@ -272,7 +272,7 @@ tail -n 80 runtime/demo.log
 Restore the project Python environment:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
@@ -287,7 +287,7 @@ Then stop and relaunch the demo. Python dependencies are installed into `.venv`.
 Any computer with Python 3.10+ can run the complete operator workflow:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 python3 -m pip install -r requirements-dev.txt
 ./scripts/run_standalone.sh            # or: python3 tools/standalone.py --time-scale 3
 ```
@@ -313,7 +313,7 @@ server refuses fault injection, link control and restarts. The default is `demo`
 To exercise the information flow in a terminal only:
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 python3 tools/headless_demo.py
 ```
 
@@ -324,7 +324,7 @@ Gazebo world or validate physical navigation.
 ## Appendix A. Manual environment installation
 
 Use these steps as an alternative to `./scripts/bootstrap.sh`. Start in Bash
-on Ubuntu 24.04, with the project available at `~/IEEE_TSYP`.
+on Ubuntu 24.04, with the project available at `~/RASTSYP14`.
 
 ### A1. Base packages and UTF-8 locale
 
@@ -377,7 +377,7 @@ sudo apt install -y \
 ### A4. Prepare Python and resolve package dependencies
 
 ```bash
-cd ~/IEEE_TSYP
+cd ~/RASTSYP14
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip

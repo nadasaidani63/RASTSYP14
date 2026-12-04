@@ -172,8 +172,8 @@ sudo usermod -aG dialout,gpio $USER          # serial port + GPIO without sudo (
 sudo apt install python3-opencv gstreamer1.0-libcamera
 pip install ultralytics
 yolo export model=yolov8n-pose.pt format=ncnn imgsz=320   # ~3x faster on a Pi 4
-mkdir -p ~/ws/src && cp -r LivingMap ~/ws/src/
-cd ~/ws && colcon build --symlink-install && source install/setup.bash
+git clone https://github.com/nadasaidani63/RASTSYP14.git ~/RASTSYP14
+cd ~/RASTSYP14 && colcon build --symlink-install && source install/setup.bash
 ```
 
 Use OpenCV from apt (it supports GStreamer, which the Pi camera needs), not the pip
