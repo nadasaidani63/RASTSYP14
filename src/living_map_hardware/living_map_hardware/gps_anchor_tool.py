@@ -1,7 +1,10 @@
-"""Survey the gateway position with a USB GPS (NMEA) and write config/hardware/gps_anchor.yaml.
+"""Survey the gateway position with a GPS (NMEA) and write config/hardware/gps_anchor.yaml.
 
-    ros2 run living_map_hardware gps_anchor_tool --port /dev/ttyACM0 --seconds 120 \
-        --out ~/ws/src/LivingMap_Final/config/hardware/gps_anchor.yaml --compass-bearing 75
+The GY-NEO6MV2 is wired to the LoRa dongle, which forwards its $..GGA lines over USB
+(stop the gateway launch first, it holds the port):
+
+    ros2 run living_map_hardware gps_anchor_tool --port /dev/ttyUSB0 --baud 115200 --seconds 120 \
+        --out ~/RASTSYP14/config/hardware/gps_anchor.yaml --compass-bearing 75
 
 Averages every GGA fix with quality >= 1 for ``--seconds``. ``--compass-bearing`` is the
 compass direction the Writer faces at its start (its map +X axis); it is converted to the

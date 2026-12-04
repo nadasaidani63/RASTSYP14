@@ -1,9 +1,10 @@
-"""Robot base driver (TP101 tank): Nav2 velocity -> 2 track motors, and odometry back to Nav2/SLAM.
+"""Robot base driver (two-motor base, one motor per side): Nav2 velocity -> motors, odometry back to Nav2/SLAM.
 
 Same ROS contract as the simulated robots:
   in   /<robot>/cmd_vel          geometry_msgs/Twist   (Nav2, Writer stop commands, E-STOP)
   in   /<robot>/imu              sensor_msgs/Imu       (serial_hub, MPU6050 gyro for heading)
   in   /<robot>/wheel_ticks      std_msgs/Int64MultiArray (serial_hub, track encoders via the ESP32)
+  in   /<robot>/ultrasonic       sensor_msgs/Range     (serial_hub, HC-SR04: last-resort front stop)
   in   /robot_estop              std_msgs/String JSON  (latched E-STOP from the gateway / LoRa)
   out  /<robot>/odom             nav_msgs/Odometry     frame <robot>/odom -> <robot>/base_link
   tf   <robot>/odom -> <robot>/base_link
@@ -12,7 +13,9 @@ With fresh encoder data each track runs a speed loop (feed-forward + PI), and th
 odometry uses the measured track speed (heading still from the gyro). Without it the
 driver falls back to open-loop PWM and dead reckoning, and says so in the log.
 
-Safety: a command older than ``cmd_timeout_s`` stops the motors (command lease), an
+Safety: forward speed is cut when the ultrasonic sensor sees an obstacle closer than
+``front_stop_m`` (reversing and turning stay allowed). A command older than ``cmd_timeout_s``
+stops the motors (command lease), an
 engaged E-STOP holds them at zero, and the optional hardware E-STOP button (GPIO input,
 pulled up, pressed = LOW) does the same locally. The optional "destroyed" test switch
 calls /living_map/writer/fail (FAILED for 3 s, then silence).
@@ -30,13 +33,13 @@ from geometry_msgs.msg import TransformStamped, Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
-from sensor_msgs.msg import Imu
+from sensor_msgs.msg import Imu, Range
 from std_msgs.msg import Int64MultiArray, String
 from std_srvs.srv import Trigger
 from tf2_ros import TransformBroadcaster
 
 from .drive import (DEFAULT_CHANNELS, MotorChannel, OdometryIntegrator, TrackEncoders, TrackSpeedPI, body_from_tracks,
-                    duty_with_deadband, pins_for, track_targets, yaw_to_quaternion)
+                    duty_with_deadband, front_limit, pins_for, track_targets, yaw_to_quaternion)
 
 
 class GpioBackend:
@@ -96,7 +99,7 @@ class BaseDriver(Node):
         self.declare_parameter("dry_run", False)
         self.declare_parameter("gpio_chips", [4, 0])
         self.declare_parameter("pwm_hz", 1000)
-        self.declare_parameter("track_width_m", 0.13)       # left-right track centre distance (TP101 ~0.13 m)
+        self.declare_parameter("track_width_m", 0.13)       # left-right wheel centre distance (measure it)
         self.declare_parameter("max_wheel_speed_mps", 0.45)  # wheel speed at 100 % PWM (measure it)
         self.declare_parameter("deadband", 0.35)             # minimum PWM that turns the wheels
         self.declare_parameter("cmd_timeout_s", 0.5)
@@ -118,6 +121,9 @@ class BaseDriver(Node):
         # Motor channels: "name,ena,in1,in2,side,invert" (BCM pins); default = one L298N, one motor per track.
         self.declare_parameter("channels", [
             f"{c.name},{c.ena},{c.in1},{c.in2},{c.side},{int(c.invert)}" for c in DEFAULT_CHANNELS])
+        self.declare_parameter("front_stop_m", 0.15)        # ultrasonic: no forward motion closer than this
+        self.declare_parameter("front_slow_m", 0.35)        # ... and slower below this
+        self.declare_parameter("front_timeout_s", 0.5)      # older readings are ignored (sensor unplugged = no limit)
         self.declare_parameter("estop_button_gpio", -1)      # e.g. 8 ; -1 = not fitted
         self.declare_parameter("destroy_switch_gpio", -1)    # e.g. 7 ; Writer test switch
 
@@ -155,6 +161,8 @@ class BaseDriver(Node):
         self.speed_pi = {side: TrackSpeedPI(max_speed, float(p("speed_kp")), float(p("speed_ki")))
                          for side in ("left", "right")}
         self.encoder_warned = False
+        self.front_m = None
+        self.last_front = None
 
         ns = f"/{self.robot}"
         self.odom_pub = self.create_publisher(Odometry, f"{ns}/odom", 20)
@@ -162,6 +170,7 @@ class BaseDriver(Node):
         self.create_subscription(Twist, f"{ns}/cmd_vel", self.on_cmd, 20)
         self.create_subscription(Imu, f"{ns}/imu", self.on_imu, 50)
         self.create_subscription(Int64MultiArray, f"{ns}/wheel_ticks", self.on_ticks, 50)
+        self.create_subscription(Range, f"{ns}/ultrasonic", self.on_range, 20)
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE)
         self.create_subscription(String, "/robot_estop", self.on_estop, latched)
         self.fail_client = self.create_client(Trigger, "/living_map/writer/fail")
@@ -194,6 +203,15 @@ class BaseDriver(Node):
         if result is not None:
             self.track_speed = (result[0], result[1])
             self.last_enc = self.get_clock().now()
+
+    def on_range(self, msg: Range) -> None:
+        r = float(msg.range)
+        self.front_m = r if math.isfinite(r) else None
+        self.last_front = self.get_clock().now()
+
+    def front_distance(self):
+        fresh = self._age(self.last_front) < float(self.get_parameter("front_timeout_s").value)
+        return self.front_m if fresh else None
 
     def encoders_fresh(self) -> bool:
         if self.encoder_mode == "none" or self.encoders.counts_per_m <= 0.0:
@@ -261,6 +279,8 @@ class BaseDriver(Node):
         button = self.estop_pin >= 0 and self.gpio.read(self.estop_pin) == 0
         stale = self._age(self.last_cmd) > float(self.get_parameter("cmd_timeout_s").value)
         v, w = (0.0, 0.0) if (stale or button or self.estopped_remote) else (self.v_cmd, self.w_cmd)
+        v = front_limit(v, self.front_distance(), float(self.get_parameter("front_stop_m").value),
+                        float(self.get_parameter("front_slow_m").value))
         if v == 0.0 and w == 0.0:
             self.stop()
         else:

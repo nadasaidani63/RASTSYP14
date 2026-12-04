@@ -1,7 +1,7 @@
 """Writer event sensing on real hardware: replaces living_map_events (the simulated zones).
 
 Inputs
-  /writer/payload/events  String JSON   robot ESP32: {"type":"gas"|"fire"|"env"|...}
+  /writer/payload/events  String JSON   robot ESP32: {"type":"gas"|"fire"|"env"|...} (fire: "source" heat or flame)
   /writer/victims         String JSON   victim_camera: {"bearing_rad", "range_guess_m", "confidence", ...}
   /writer/scan            LaserScan     to range the camera bearing / the flame direction / blockages
   /writer/cmd_vel         Twist         blocked-path rule needs "told to advance"
@@ -39,6 +39,7 @@ class EventFusion(Node):
         self.declare_parameter("cooldown_s", 10.0)
         self.declare_parameter("fire_max_range_m", 1.5)      # IR flame modules see ~1 m forward
         self.declare_parameter("fire_default_range_m", 0.8)
+        self.declare_parameter("fire_heat_ahead_m", 0.2)     # fire found by temperature (DHT22): right in front
         self.declare_parameter("victim_max_range_m", 4.0)
         self.declare_parameter("victim_min_confidence", 0.5)
         self.declare_parameter("gas_ahead_m", 0.0)            # MQ2 on the body: the gas is here
@@ -116,6 +117,10 @@ class EventFusion(Node):
         if kind == "gas":
             ex, ey = point_ahead(x, y, yaw, float(self.get_parameter("gas_ahead_m").value))
             self.emit(GAS_HAZARD, ex, ey, 0.9, f"MQ2 {data.get('value')} (baseline {data.get('baseline')})")
+        elif data.get("source") == "heat":
+            # DHT22 temperature: the heat source is within ~20 cm of the robot.
+            ex, ey = point_ahead(x, y, yaw, float(self.get_parameter("fire_heat_ahead_m").value))
+            self.emit(FIRE, ex, ey, 0.7, f"heat {data.get('temp_c')} C (ambient {data.get('baseline')} C)")
         else:
             r = self.range_at(0.0)
             limit = float(self.get_parameter("fire_max_range_m").value)

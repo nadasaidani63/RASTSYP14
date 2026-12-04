@@ -1,11 +1,11 @@
-"""Skid-steer (tank) maths, track encoders and odometry (pure Python, no ROS, no GPIO).
+"""Skid-steer (differential) maths, encoders and odometry (pure Python, no ROS, no GPIO).
 
-Both robots use the TP101 tank chassis: one 6-12 V gear motor per track, both on ONE
-L298N dual H-bridge driven by the Raspberry Pi GPIO, and one encoder per track counted
-by the ESP32 (PCNT) and sent as "ENC <left> <right> <esp_ms>".
+Both robots use two gear motors (one per side), both on ONE L298N dual H-bridge driven
+by the Raspberry Pi GPIO, and one optical fork encoder per side counted by the ESP32
+(PCNT) and sent as "ENC <left> <right> <esp_ms>". ("track" below means one side.)
 
-Odometry: track speeds come from the encoders, heading from the MPU6050 gyro (tracks
-slip a lot when a tank turns, so encoder-derived rotation is only the fallback).
+Odometry: side speeds come from the encoders; heading from the MPU-6050 gyro when the
+robot has one (the Executor), otherwise from the encoders.
 Without encoder data the driver falls back to dead reckoning (commanded speed through a
 motor-lag model). SLAM Toolbox / AMCL correct the remaining drift (map -> odom).
 """
@@ -26,8 +26,7 @@ class MotorChannel:
     invert: bool = False
 
 
-# TP101 tank: one motor per track on L298N #1 of the Cirkit drawing (channel A = left
-# track, channel B = right track). L298N #2 and #3 and their 12 Pi pins are no longer used.
+# One motor per side on the robot's L298N (channel A = left, channel B = right).
 # Verify with `ros2 run living_map_hardware motor_test` and flip `invert` in the YAML if needed.
 DEFAULT_CHANNELS = (
     MotorChannel("left_track", ena=4, in1=17, in2=27, side="left"),     # L298N ENA, IN1, IN2 -> OUT1/OUT2
@@ -182,3 +181,19 @@ class TrackSpeedPI:
 
     def reset(self) -> None:
         self.integral = 0.0
+
+
+def front_limit(v: float, front_m: float | None, stop_m: float, slow_m: float) -> float:
+    """Last-resort front safety from the ultrasonic sensor (pure function, unit-tested).
+
+    Forward speed is cut to zero closer than ``stop_m`` and scaled down linearly between
+    ``stop_m`` and ``slow_m``. Reversing and turning in place are never limited, so Nav2's
+    recoveries can still back away. ``front_m`` None (no echo, stale or disabled) = no limit.
+    """
+    if v <= 0.0 or front_m is None or front_m < 0.0:
+        return v
+    if front_m <= stop_m:
+        return 0.0
+    if front_m >= slow_m or slow_m <= stop_m:
+        return v
+    return v * (front_m - stop_m) / (slow_m - stop_m)

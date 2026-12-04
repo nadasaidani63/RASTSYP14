@@ -41,7 +41,7 @@
 
 | Requirement | Implementation | Status |
 |---|---|---|
-| GPS anchor | `config/gps_anchor.yaml` (simulation); `config/hardware/gps_anchor.yaml` surveyed with `gps_anchor_tool` on site | ✅ |
+| GPS anchor | `config/gps_anchor.yaml` (simulation); `config/hardware/gps_anchor.yaml` surveyed on site with `gps_anchor_tool` from the GY-NEO6MV2 on the LoRa dongle | ✅ |
 | SLAM map delivered with TRANSIENT_LOCAL durability | `gateway/map_rx` | ✅ |
 | Keep-out radii 2.0 / 1.8 / 0.7 m, lethal cost 100 | Executor policy; the standalone test checks that robots never enter them | ✅ |
 | Standoff vector: beacon (10, 5) + 2 m at 0° → event (12, 5) | Explicit test | ✅ |

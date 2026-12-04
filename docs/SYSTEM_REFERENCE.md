@@ -29,11 +29,11 @@
 
 | Simulation | Prototype | Same interface |
 |---|---|---|
-| Gazebo LiDAR, IMU, odometry | `serial_hub` (LD06, MPU6050) + `base_driver` (encoders + gyro) | `/<robot>/scan`, `/<robot>/odom`, TF |
-| `living_map_events` zones | `event_fusion` + `victim_camera` | `DetectedEvent` |
+| Gazebo LiDAR, IMU, odometry | `serial_hub` (Writer LD06; Executor ToF scanner + MPU-6050; HC-SR04 on both) + `base_driver` (encoders, gyro on the Executor) | `/<robot>/scan`, `/<robot>/odom`, `/<robot>/ultrasonic`, TF |
+| `living_map_events` zones | `event_fusion` (gas, heat, blocked path) + `victim_camera` if a camera is fitted | `DetectedEvent` |
 | `living_map_radio` mesh | `lora_bridge` on every machine + LoRa beacons | `inside/*`, `gateway/*`, `radio/*` topics |
 | `living_map_link_sim` | `living_map_uplink` (TCP) | `link/*` topics |
-| Instant beacon creation | Servo dispenser + LoRa WRITE confirmed by the beacon | `writer/beacon_job`, `writer/beacon_drop_result` |
+| Instant beacon creation | Beacon placed by hand where the Writer asks + LoRa WRITE confirmed by the beacon | `writer/beacon_job`, `writer/beacon_drop_result` |
 | Shared simulated odometry | AMCL in the Writer's map (Executor) | `map` frame |
 
 ## Fleet state machine
