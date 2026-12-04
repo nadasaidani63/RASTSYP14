@@ -11,7 +11,7 @@ layer that touches the world changes:
 | Function | In simulation | On the prototype |
 |---|---|---|
 | Robot motion and odometry | Gazebo physics | `base_driver` (L298N + optical encoders, + gyro on the Executor) |
-| Range scanning | Gazebo LiDAR | Writer: LD06 LiDAR · Executor: ToF scanner (3 × VL53L0X on a servo), both sent as the same LiDAR packets |
+| Range scanning | Gazebo LiDAR | Writer: LD06 LiDAR · Executor: ToF scanner (3 × VL53L0X on a servo, your `my_scanner.cpp`), turned into the same `/executor/scan` |
 | Front safety | — | HC-SR04 ultrasonic on each robot: forward motion stops near an obstacle |
 | Event detection (victim, gas, fire, blocked path) | event zones in `config/events.yaml` | `event_fusion`: MQ2 gas, DHT22 heat (fire), LiDAR (blocked path); victims with a camera (`victim_camera`, optional) |
 | Beacon drop | instantaneous | placed by hand where the Writer asks, then written by LoRa and confirmed by the beacon (`lora_bridge`) |
@@ -140,7 +140,7 @@ Pi GPIO14 (TXD) → ESP32 RX0 · Pi GPIO15 (RXD) ← ESP32 TX0 · GND–GND (bot
 | MQ2 gas | AO → divider (10 kΩ/10 kΩ) → IO34, DO → divider → IO27, VCC 5 V | Writer |
 | DHT22 | data → IO4, 10 kΩ pull-up to 3V3 | Writer |
 | MPU-6050 | SDA 21, SCL 22, AD0 → GND (address 0x68), 3V3 | Executor |
-| VL53L0X ×3 | SDA 21, SCL 22 (shared), 3V3; XSHUT → IO25, IO33, IO15 (sensor 0, 1, 2) | Executor |
+| VL53L0X ×3 | SDA 21, SCL 22 (shared), 3V3; XSHUT → IO25, IO33, IO15 (sensor 1, 2, 3) | Executor |
 | Scanner servo | signal → IO13, 5 V from the L298N `5V` or a buck, common GND | Executor |
 
 **Encoders:** each optical fork has one output, so direction comes from the motor command
@@ -148,11 +148,24 @@ Pi GPIO14 (TXD) → ESP32 RX0 · Pi GPIO15 (RXD) ← ESP32 TX0 · GND–GND (bot
 through the fork. Power the encoders from 3V3 so their output stays safe for the ESP32.
 
 **ToF scanner (Executor):** fix the three VL53L0X on the servo horn, **120° apart**, facing
-outwards, with sensor 0 facing forward when the servo is at its start angle (30°). The servo
+outwards, with sensor 1 facing forward when the servo is at its start angle (30°). The servo
 sweeps 115° back and forth, so each sensor covers its own third of the circle and every sweep
 is a full 360° scan (72 points, 5° apart, up to about 2 m, about one scan per second). Mount it
-on top of the robot with nothing blocking the beams. If a larger servo angle turns the sensors
-anticlockwise, set `SCAN_SWEEP_SIGN -1` in `robot_config.h`.
+on top of the robot with nothing blocking the beams.
+
+The scanner code is **your own file**, `firmware/robot_esp32/my_scanner.cpp` (a starter based
+on the Adafruit library is provided). The robot firmware calls `myScannerBegin()` once and
+`myScannerTick()` on every loop; your code prints one line per servo position:
+
+```
+S <servo_deg> <mm_1> <mm_2> <mm_3>        e.g.  S 35 812 0 1490   (0 = nothing seen)
+```
+
+No `delay()` in `myScannerTick()`, no `Serial.begin`/`Wire.begin` (`my_scanner.h` gives the
+rules). The Pi (`serial_hub`) turns each sweep into `/executor/scan`. Where the sensors point is
+set in `config/hardware/executor.yaml`: `tof_servo_start_deg` (servo angle where sensor 1 faces
+forward), `tof_mount_deg` (0, 120, 240) and `tof_sweep_sign` (-1 if a larger servo angle turns
+the sensors anticlockwise).
 
 **Swapping parts between robots:** in `robot_config.h`, `SCANNER` chooses LD06 or ToF and
 `IMU_ENABLED` chooses where the MPU-6050 is. Then update `use_imu_yaw`, `lidar_bins` and
@@ -188,7 +201,7 @@ Arduino IDE 2 or arduino-cli with these, all from the Library Manager:
 - board package **esp32 by Espressif (3.x)**;
 - library **LoRa** by Sandeep Mistry (0.8.0);
 - library **DHT sensor library** by Adafruit (Writer);
-- library **VL53L0X** by Pololu (Executor).
+- libraries **Adafruit_VL53L0X** by Adafruit and **ESP32Servo** (Executor, used by `my_scanner.cpp`).
 
 | Board | Sketch | Setting |
 |---|---|---|
@@ -204,8 +217,9 @@ Arduino IDE 2 or arduino-cli with these, all from the Library Manager:
 - Writer ESP32: `INFO` shows `radio=1 encoders=1 ultrasonic=1` and `lidar_packets` rising;
   `ENC` lines change when a wheel is turned by hand; `US` lines follow your hand in front of
   the ultrasonic sensor.
-- Executor ESP32: `INFO` shows `imu=1 tof_sensors=3` and `tof_sweeps` rising; the servo sweeps;
-  `L ...` lines arrive about once per second (6 per sweep).
+- Executor ESP32: `INFO` shows `imu=1 tof_scanner=my_scanner`; at start-up
+  `# tof scanner: sensors 1 1 1`; the servo sweeps and `S ...` lines arrive (about 24 per
+  second); a hand in front of a sensor changes its distance.
 - Beacon: `STATUS` shows the radio settings. Dongle: `PING` → `PONG`; outdoors, `$GPGGA` lines
   appear once per second.
 
@@ -388,8 +402,8 @@ link is TCP with store and forward (outages are buffered on both ends).
 | Symptom | Cause and fix |
 |---|---|
 | No `/writer/scan` | LiDAR TX not on IO16, or `LIDAR_MOTOR_ON_LEVEL` wrong; check `INFO` lidar counters |
-| No `/executor/scan` | `INFO` shows `tof_sensors=0`: check SDA/SCL and the three XSHUT wires; `ERR tof_N_not_found` names the sensor. Servo not sweeping: check its 5 V supply and common GND |
-| Executor scan rotated or mirrored | sensor 0 not facing forward at the start angle (set `lidar_yaw_offset_deg`), or the servo turns the other way (`SCAN_SWEEP_SIGN -1`) |
+| No `/executor/scan` | No `S` lines on the ESP32 serial monitor: check `my_scanner.cpp`. `ERR tof_N_not_found`: check SDA/SCL and the XSHUT wire of sensor N. Servo not sweeping: check its 5 V supply and common GND. `S` lines but no scan: the servo angle must go back and forth (a sweep ends when it turns back) |
+| Executor scan rotated or mirrored | sensor 1 not facing forward at `tof_servo_start_deg` (set `lidar_yaw_offset_deg`), or the servo turns the other way (`tof_sweep_sign: -1`) in `executor.yaml` |
 | Robot will not drive forward | the ultrasonic sees something closer than `front_stop_m` (check `/<robot>/ultrasonic`; a cable in front of the sensor is enough) |
 | No `$GPGGA` lines from the dongle | GPS TX not on IO16, or indoors: the NEO-6M needs the sky (first fix can take several minutes) |
 | Garbled serial lines | mini UART still active: redo Step 4.2; ESP32 USB cable still plugged in |
@@ -434,5 +448,5 @@ link is TCP with store and forward (outages are buffered on both ends).
   beacons, increase `telemetry_period_s` and `heartbeat_period_s`.
 - The Executor needs the Writer's map before entering (briefing at the entrance).
 - The LiDAR driver expects the LD06/LD19 packet format (`living_map_hardware/ld06.py`); the
-  ToF scanner uses the same format.
+  ToF scanner sends `S` lines (`living_map_hardware/tof_scan.py`).
 - One gateway: it is a single point of failure for the outside link (memories stay in the beacons).

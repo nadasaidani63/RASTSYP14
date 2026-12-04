@@ -1,4 +1,4 @@
-"""Prototype parts: ToF scanner packets, ultrasonic front stop, new serial lines, and the
+"""Prototype parts: ToF scanner lines, ultrasonic front stop, new serial lines, and the
 firmware constants that must agree with config/hardware/*.yaml."""
 import math
 import pathlib
@@ -9,7 +9,7 @@ import yaml
 
 from living_map_hardware.drive import front_limit
 from living_map_hardware.events import scan_range_at
-from living_map_hardware.ld06 import ScanAssembler, crc8, parse_packet
+from living_map_hardware.tof_scan import TofSweepAssembler
 from living_map_lora.dongle_line import parse_line
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -26,56 +26,82 @@ def hw(robot: str) -> dict:
     return yaml.safe_load((ROOT / "config" / "hardware" / f"{robot}.yaml").read_text(encoding="utf-8"))
 
 
-# ---------------------------------------------------------------- ToF scanner
-def tof_sweep_packets(mm, mounts=(0, 120, 240), steps=24, step_deg=5, sign=1, speed=360):
-    """Python copy of scanEmit() in robot_esp32.ino: one sweep -> LD06 packets."""
-    def angle(k, i):
-        return (mounts[k] + sign * step_deg * i) % 360
+# ---------------------------------------------------------------- ToF scanner (your my_scanner.cpp)
+def sweep_lines(mm_at, lo=30, hi=145, step=5, reverse=False):
+    """The S lines one sweep of my_scanner.cpp prints; mm_at(k, servo_deg) -> mm."""
+    angles = list(range(lo, hi + 1, step))
+    if reverse:
+        angles.reverse()
+    return [f"S {a} {mm_at(0, a)} {mm_at(1, a)} {mm_at(2, a)}" for a in angles]
 
-    packets = []
-    for k in range(3):
-        for f in range(0, steps, 12):
-            lo = f if sign > 0 else f + 11
-            packets.append((angle(k, lo), k, f))
-    packets.sort()
-    out = []
-    for start, k, f in packets:
-        end = (start + 11 * step_deg) % 360
-        body = bytes([0x54, 0x2C]) + speed.to_bytes(2, "little") + (start * 100).to_bytes(2, "little")
-        for j in range(12):
-            step = f + j if sign > 0 else f + 11 - j
-            d = mm[k][step]
-            body += d.to_bytes(2, "little") + bytes([200 if d else 0])
-        body += (end * 100).to_bytes(2, "little") + (0).to_bytes(2, "little")
-        out.append(body + bytes([crc8(body)]))
-    return out
+
+def feed(asm, lines, t0=0.0):
+    scans = []
+    for i, text in enumerate(lines):
+        line = parse_line(text)
+        assert line.kind == "tof", text
+        scan = asm.add(line.values[0], line.values[1:], t0 + 0.05 * i)
+        if scan is not None:
+            scans.append(scan)
+    return scans
+
+
+def test_s_line_parsing():
+    line = parse_line("S 35 812 0 1490")
+    assert line.kind == "tof" and line.values == (35.0, 812, 0, 1490)
+    assert parse_line("S 35 812").values == (35.0, 812)
+    assert parse_line("S").kind == "unknown"
+    assert parse_line("S 35 a b c").kind == "unknown"
+    assert parse_line("STATUS up=1").kind == "status"        # "S" is a whole word only
 
 
 @pytest.mark.parametrize("sign", [1, -1])
 def test_tof_sweep_becomes_one_full_scan(sign):
-    steps = fw_int("SCAN_STEPS")
-    mm = [[0] * steps for _ in range(3)]
-    mm[0][0] = 800                 # sensor 0 at step 0 looks straight ahead
-    mm[1][0] = 1500                # sensor 1 at step 0: 120 deg clockwise = robot right-rear
-    asm = ScanAssembler(bins=3 * steps, range_max=2.0)
-    scans = [asm.add(parse_packet(p)) for sweep in range(2) for p in tof_sweep_packets(mm, sign=sign, steps=steps)]
-    done = [s for s in scans if s is not None]
-    assert len(done) == 1, "the second sweep must close the first revolution"
-    scan = done[0]
+    def mm_at(k, a):
+        if k == 0 and a == 30:
+            return 800             # sensor 1 at the start angle looks straight ahead
+        if k == 1 and a == 30:
+            return 1500            # sensor 2 at the start angle: 120 deg clockwise = right-rear
+        return 0
+    asm = TofSweepAssembler(bins=72, range_max=2.0, servo_start_deg=30, sweep_sign=sign)
+    scans = feed(asm, sweep_lines(mm_at) + sweep_lines(mm_at, reverse=True)[1:2])
+    assert len(scans) == 1, "turning back closes the sweep"
+    scan = scans[0]
     assert len(scan.ranges) == 72
     ahead = scan_range_at(scan.ranges, scan.angle_min, scan.angle_increment, 0.0, half_width=math.radians(3))
     rear_right = scan_range_at(scan.ranges, scan.angle_min, scan.angle_increment, math.radians(-120),
                                half_width=math.radians(3))
     assert ahead == pytest.approx(0.8) and rear_right == pytest.approx(1.5)
-    assert sum(math.isfinite(r) for r in scan.ranges) == 2      # zero distance = no return
+    assert sum(math.isfinite(r) for r in scan.ranges) == 2      # 0 mm = no return
+
+
+def test_tof_sweeps_both_ways_fill_every_bin():
+    asm = TofSweepAssembler(bins=72, range_max=2.0)
+    lines = sweep_lines(lambda k, a: 1000) + sweep_lines(lambda k, a: 1000, reverse=True)[1:]         + sweep_lines(lambda k, a: 1000)[1:2]
+    scans = feed(asm, lines)
+    assert len(scans) == 2                                      # forward sweep, then backward sweep
+    for scan in scans:
+        assert all(r == pytest.approx(1.0) for r in scan.ranges)  # 72 points, one per 5 deg bin
+    assert scans[1].scan_time == pytest.approx(0.05 * 23)
 
 
 def test_tof_firmware_matches_executor_config():
-    assert 3 * fw_int("SCAN_STEPS") == hw("executor")["serial_hub"]["ros__parameters"]["lidar_bins"]
-    assert fw_int("SCAN_STEPS") * fw_int("SCAN_STEP_DEG") == 120
-    assert fw_int("TOF_MAX_MM") / 1000.0 == hw("executor")["serial_hub"]["ros__parameters"]["lidar_range_max_m"]
+    cfg = hw("executor")["serial_hub"]["ros__parameters"]
+    positions = (fw_int("SCAN_SERVO_MAX") - fw_int("SCAN_SERVO_MIN")) // fw_int("SCAN_STEP_DEG") + 1
+    assert 3 * positions == cfg["lidar_bins"]
+    assert fw_int("SCAN_SERVO_MIN") == cfg["tof_servo_start_deg"]
+    assert positions * fw_int("SCAN_STEP_DEG") == 120 == cfg["tof_mount_deg"][1] - cfg["tof_mount_deg"][0]
+    assert fw_int("TOF_MAX_MM") / 1000.0 == cfg["lidar_range_max_m"]
     plat = yaml.safe_load((ROOT / "config" / "hardware" / "platform.yaml").read_text(encoding="utf-8"))
     assert plat["executor_scanner"]["max_range_m"] == fw_int("TOF_MAX_MM") / 1000.0
+
+
+def test_scanner_code_is_the_users_file():
+    ino = (ROOT / "firmware" / "robot_esp32" / "robot_esp32.ino").read_text(encoding="utf-8")
+    mine = (ROOT / "firmware" / "robot_esp32" / "my_scanner.cpp").read_text(encoding="utf-8")
+    assert "myScannerBegin()" in ino and "myScannerTick(now)" in ino
+    assert "#include <VL53L0X.h>" not in ino and "readRangeContinuousMillimeters" not in ino
+    assert 'Serial.printf("S %d %d %d %d' in mine
 
 
 def test_imu_and_encoders_match_the_parts_list():

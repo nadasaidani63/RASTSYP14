@@ -191,7 +191,7 @@
 |---|---|
 | ESP32 serial hub | `serial_hub` reads the robot ESP32 over UART (921600 baud): scans, MPU-6050 gyro, encoders, ultrasonic range, payload sensors, LoRa lines; publishes them as ROS topics |
 | Writer scanner | LD06 LiDAR (450 points, 12 m, 10 Hz), for SLAM |
-| Executor scanner | 3 VL53L0X time-of-flight sensors 120° apart on a servo: one sweep gives 72 points up to 2 m (~1 Hz), sent in the LD06 packet format so the same driver and AMCL use it |
+| Executor scanner | 3 VL53L0X time-of-flight sensors 120° apart on a servo: your `my_scanner.cpp` prints one `S` line per servo position; `serial_hub` turns each sweep into a 72-point scan up to 2 m (~1 Hz) for AMCL |
 | Base driver | `base_driver` drives the two motors through one L298N (Pi GPIO), turns `cmd_vel` into left/right speeds and publishes odometry |
 | Encoder odometry | Optical fork encoders (single channel) counted by the ESP32 hardware counters; quadrature also supported; the Executor fuses the gyro yaw rate |
 | Speed control | Per-side PI loop with feed-forward and anti-windup when encoders are fresh; open loop otherwise |

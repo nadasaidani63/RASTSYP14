@@ -2,7 +2,7 @@
 
 The gateway's USB dongle speaks the dongle protocol (firmware/lora_network/docs/dongle_protocol.md).
 The robot ESP32 speaks the same protocol plus a few extra line kinds (IMU, LiDAR, battery,
-encoders, ultrasonic, payload JSON). The gateway dongle may also copy GPS sentences ($..GGA). One parser handles both, so every machine reads lines the same way.
+encoders, ultrasonic, ToF scanner "S" lines, payload JSON). The gateway dongle may also copy GPS sentences ($..GGA). One parser handles both, so every machine reads lines the same way.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 @dataclass(frozen=True)
 class Line:
-    kind: str                    # rx ok err pong status imu lidar lidar_raw battery encoder range nmea json comment unknown
+    kind: str                    # rx ok err pong status imu lidar lidar_raw tof battery encoder range nmea json comment unknown
     text: str
     rssi: Optional[float] = None
     snr: Optional[float] = None
@@ -76,6 +76,13 @@ def parse_line(raw: str) -> Line:
         if data is None:
             return Line("unknown", text)
         return Line("lidar" if word == "L" else "lidar_raw", text, data=data)
+    if word == "S":                              # ToF scanner: S <servo_deg> <mm_1> [<mm_2> <mm_3>]
+        try:
+            parts = rest.split()
+            values = (float(parts[0]),) + tuple(int(float(v)) for v in parts[1:])
+        except (ValueError, IndexError):
+            return Line("unknown", text)
+        return Line("tof", text, values=values) if 2 <= len(values) <= 4 else Line("unknown", text)
     if word == "ENC":
         try:
             values = tuple(int(v) for v in rest.split())
