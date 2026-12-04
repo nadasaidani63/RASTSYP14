@@ -84,19 +84,19 @@ code in simulation and on the prototype; only the physical release is added on t
 | Step | What happens | Simulation | Prototype |
 |---|---|---|---|
 | 1 Decide | The placement policy (section 2) chooses to drop here: event standoff, entrance, relay, junction or spacing. For an event, a navigation beacon already within 1 m is rewritten instead, saving a beacon. | `placement.py`, beacon node | same code |
-| 2 Release | The dispenser releases exactly one beacon behind the robot, where the Writer has physically been. | instantaneous | `lora_bridge` sends `DROP Bnnn` to the robot ESP32, which turns the MG996R servo gate (< 1 s) and answers `drop_result` with the beacons left |
-| 3 Power | The beacon is running when it lands. | beacon created on drop | beacons are switched on when loaded into the dispenser |
+| 2 Release | One beacon is placed behind the robot, where the Writer has physically been. | instantaneous | no dispenser is fitted: `lora_bridge` sends `DROP Bnnn`, the ESP32 answers `no_dispenser`, and `writer/beacon_drop_result` shows `manual_placement` with the map position; a teammate following the Writer places the beacon there |
+| 3 Power | The beacon is running when it is placed. | beacon created on drop | beacons are switched on and erased before the run |
 | 4 Write | The Writer radios the 33-byte memory to the new beacon: position, guidance vector, event, chain link and time. The beacon saves it and advertises it; hearing that advertisement confirms the drop. The previous beacon learns this one as its `next`. | beacon store + radio model | LoRa `WRITE` (34 bytes on air), resent every ~3 s until the beacon's ADVERT confirms it |
-| 5 Verify | A failed drop or an unconfirmed write is reported, and the Writer keeps exploring. | — | no dispenser answer within 5 s, or a jam: reported on `writer/beacon_drop_result` with the map position, where an operator places a blank beacon by hand while the `WRITE` is repeated. No confirmation within 30 s: reported `unconfirmed` |
+| 5 Verify | An unconfirmed write is reported, and the Writer keeps exploring. | — | the `WRITE` is repeated for up to 5 minutes (`manual_place_timeout_s`) while the beacon is placed; then reported `unconfirmed`. A dispenser, if one is added (`DISPENSER_ENABLED 1`), releases the beacon by servo instead |
 
 **What happens on a drop.** When the policy decides to drop, the beacon node creates a beacon at
 the Writer's position in the SLAM `map` frame and writes its 33-byte frame with CRC32. It saves the
 frame in a persistent store, independent of the Writer, so the memory survives the Writer. It links
 the new beacon to the previous one and advertises it at once, then every 3 s. The beacon appears in
-RViz and on the command post map. The dispenser count is enforced: a drop is refused when the
-dispenser is empty. The simulation carries 30 beacons, 4 of them kept for events; the prototype
-carries 5 (`config/hardware/platform.yaml`). On the prototype, `lora_bridge` performs the physical
-release and the radio write (steps 2 to 5); the [LoRa firmware](../firmware/lora_network/README.md)
+RViz and on the command post map. The beacon count is enforced: a drop is refused when no
+beacon is left. The simulation carries 30 beacons, 4 of them kept for events; the prototype
+carries 5 (`config/hardware/platform.yaml`). On the prototype, `lora_bridge` asks for the placement
+and performs the radio write (steps 2 to 5); the [LoRa firmware](../firmware/lora_network/README.md)
 describes the beacon side.
 
 ## 4. The living map: robots write back

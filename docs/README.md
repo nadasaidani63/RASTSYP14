@@ -1,7 +1,7 @@
 # Documentation guide
 
 LivingMap answers the TSYP14 **mines & tunnels** scenario. It works both as a full ROS 2
-simulation and as a physical prototype with two tracked robots, LoRa beacons, a gateway and a
+simulation and as a physical prototype with two robots, LoRa beacons, a gateway and a
 command post. These documents follow a piece of information from the moment it is created
 underground to the moment the next robot uses it.
 

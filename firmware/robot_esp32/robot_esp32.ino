@@ -1,11 +1,14 @@
 // robot_esp32.ino - LivingMap: the ESP32 inside the Writer and the Executor.
 //
-// One board, wired to the Raspberry Pi by UART, does four jobs:
+// One board, wired to the Raspberry Pi by UART, does these jobs:
 //   1. LoRa dongle      same protocol as the gateway dongle: "TX <hex>" / "OK" / "RX <rssi> <snr> <hex>"
-//   2. IMU              MPU6050 -> "IMU ax ay az gx gy gz" (m/s^2, rad/s), 50 Hz
-//   3. LiDAR forwarder  LD06/LD19 packets (CRC8 checked) -> "L <hex>"
-//   4. Writer payload   gas/flame sensors and beacon dispenser (only when ROBOT_IS_WRITER is 1):
-//                         gas (MQ2), flame (IR), DHT22, servo gate
+//   2. IMU              MPU6050 -> "IMU ax ay az gx gy gz" (m/s^2, rad/s), 50 Hz (if fitted)
+//   3. Range scanner    LD06 LiDAR packets (CRC8 checked), or the ToF scanner (3 x VL53L0X on a
+//                       servo) packed in the same LD06 format -> "L <hex>"
+//   4. Encoders         two optical track encoders (PCNT) -> "ENC <left> <right> <esp_ms>"
+//   5. Ultrasonic       HC-SR04 front distance -> "US <metres>"
+//   6. Writer payload   gas (MQ2), DHT22 (temperature, humidity, fire from heat), optional
+//                       flame sensor and beacon dispenser (only when ROBOT_IS_WRITER is 1)
 //
 // Every line it prints is one message. Lines starting with '#' are for humans.
 // Pi -> ESP32 commands:
@@ -14,13 +17,14 @@
 //   LIDAR ON | LIDAR OFF | IMU CAL | INFO
 // ESP32 -> Pi:
 //   OK | ERR <why> | PONG | STATUS ... | RX <rssi> <snr> <hex>        (dongle protocol)
-//   IMU ... | L <hex> | LR <hex> | BAT <volts> | ENC <left> <right> <esp_ms>
+//   IMU ... | L <hex> | LR <hex> | BAT <volts> | ENC <left> <right> <esp_ms> | US <metres>
 //   {"type":"gas"|"fire"|"gas_ready"|"env"|"drop_result"|"status"|"error", ...}   (payload JSON)
 //
 // Files: robot_esp32.ino, robot_config.h + the shared LoRa files, identical to
 // firmware/lora_network/ready_to_upload/dongle (beacon_frame, dongle_protocol, hex_text, livingmap_config,
 // message, radio, radio_fake, radio_lora).
-// Libraries: "LoRa" by Sandeep Mistry (0.8.0); "DHT sensor library" by Adafruit (Writer only).
+// Libraries: "LoRa" by Sandeep Mistry (0.8.0); "DHT sensor library" by Adafruit (Writer only);
+//            "VL53L0X" by Pololu (only with the ToF scanner).
 #include <Arduino.h>
 #include <Wire.h>
 #include "livingmap_config.h"
@@ -32,6 +36,9 @@
 #if ROBOT_IS_WRITER && USE_DHT22
 #include <DHT.h>
 DHT dht(PIN_DHT22, DHT22);
+#endif
+#if TOF_SCANNER_ENABLED
+#include <VL53L0X.h>
 #endif
 
 // ------------------------------------------------------------------ link to the Pi
@@ -50,6 +57,44 @@ static bool startsWithWord(const char* text, const char* word) {
     if (c != word[i]) return false;
   }
   return text[i] == '\0' || text[i] == ' ';
+}
+
+// ------------------------------------------------------------------ servo (dispenser gate or scanner)
+static void servoAttach(int pin, int channel) {
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  (void)channel;
+  ledcAttach(pin, 50, 14);
+#else
+  ledcSetup(channel, 50, 14);
+  ledcAttachPin(pin, channel);
+#endif
+}
+
+static void servoWrite(int pin, int channel, int angle) {
+  int pulseUs = 500 + (long)angle * 1900 / 180;            // 500..2400 us
+  uint32_t duty = (uint32_t)pulseUs * (1UL << 14) / 20000UL;
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  (void)channel;
+  ledcWrite(pin, duty);
+#else
+  (void)pin;
+  ledcWrite(channel, duty);
+#endif
+}
+
+// ------------------------------------------------------------------ LD06 packet CRC (LiDAR and ToF scanner)
+uint8_t crcTable[256];
+static void crcInit() {
+  for (int i = 0; i < 256; i++) {               // CRC-8, polynomial 0x4D (LDROBOT)
+    uint8_t c = (uint8_t)i;
+    for (int b = 0; b < 8; b++) c = (c & 0x80) ? (uint8_t)((c << 1) ^ 0x4D) : (uint8_t)(c << 1);
+    crcTable[i] = c;
+  }
+}
+static uint8_t crc8(const uint8_t* data, size_t n) {
+  uint8_t crc = 0;
+  for (size_t i = 0; i < n; i++) crc = crcTable[(crc ^ data[i]) & 0xFF];
+  return crc;
 }
 
 // ------------------------------------------------------------------ IMU (MPU6050, raw I2C)
@@ -95,8 +140,6 @@ static void imuCalibrate() {
 }
 
 static void imuBegin() {
-  Wire.begin(PIN_IMU_SDA, PIN_IMU_SCL);
-  Wire.setClock(400000);
   imuReady = imuWrite(0x6B, 0x00)      // wake up, internal clock
           && imuWrite(0x1A, 0x03)      // DLPF 44 Hz
           && imuWrite(0x1B, 0x08)      // gyro +-500 deg/s
@@ -121,18 +164,12 @@ static void imuTick(unsigned long now) {
 #if LIDAR_ENABLED
 HardwareSerial LidarSerial(2);
 bool lidarOn = true;
-uint8_t crcTable[256];
 const size_t LD_PACKET = 47;
 uint8_t ldBuf[LD_PACKET];
 size_t ldLen = 0;
 unsigned long lidarPackets = 0, lidarCrcErrors = 0;
 
 static void lidarBegin() {
-  for (int i = 0; i < 256; i++) {               // CRC-8, polynomial 0x4D (LDROBOT)
-    uint8_t c = (uint8_t)i;
-    for (int b = 0; b < 8; b++) c = (c & 0x80) ? (uint8_t)((c << 1) ^ 0x4D) : (uint8_t)(c << 1);
-    crcTable[i] = c;
-  }
   pinMode(PIN_LIDAR_MOTOR_EN, OUTPUT);
   digitalWrite(PIN_LIDAR_MOTOR_EN, LIDAR_MOTOR_ON_LEVEL ? HIGH : LOW);
   LidarSerial.setRxBufferSize(2048);
@@ -156,9 +193,7 @@ static void lidarTick() {
     if (ldLen == 1 && b != 0x2C) { ldLen = (b == 0x54) ? 1 : 0; continue; }  // ver/len
     ldBuf[ldLen++] = b;
     if (ldLen < LD_PACKET) continue;
-    uint8_t crc = 0;
-    for (size_t i = 0; i < LD_PACKET - 1; i++) crc = crcTable[(crc ^ ldBuf[i]) & 0xFF];
-    if (crc == ldBuf[LD_PACKET - 1]) {
+    if (crc8(ldBuf, LD_PACKET - 1) == ldBuf[LD_PACKET - 1]) {
       out[0] = 'L'; out[1] = ' ';
       bytesToHex(ldBuf, LD_PACKET, out + 2, sizeof(out) - 2);
       Serial.println(out);
@@ -177,6 +212,142 @@ static void lidarTick() {
     }
 #endif
   }
+}
+#endif
+
+// ------------------------------------------------------------------ ToF scanner (3 x VL53L0X on a servo)
+#if TOF_SCANNER_ENABLED
+VL53L0X tof[3];
+bool tofReady[3] = {false, false, false};
+int tofCount = 0;
+uint16_t scanMm[3][SCAN_STEPS];
+int scanStep = 0, scanDir = 1;
+unsigned long scanStepMs = 0, sweepStartMs = 0, scanSweeps = 0;
+const int SCAN_SERVO_CHANNEL = 1;
+
+static void tofBegin() {
+  for (int k = 0; k < 3; k++) { pinMode(PIN_TOF_XSHUT[k], OUTPUT); digitalWrite(PIN_TOF_XSHUT[k], LOW); }
+  delay(10);
+  for (int k = 0; k < 3; k++) {                 // wake one sensor at a time and give it its own address
+    digitalWrite(PIN_TOF_XSHUT[k], HIGH);
+    delay(10);
+    tof[k].setTimeout(100);
+    if (!tof[k].init()) { Serial.printf("ERR tof_%d_not_found\n", k); continue; }
+    tof[k].setAddress(TOF_ADDR[k]);
+#if TOF_LONG_RANGE
+    tof[k].setSignalRateLimit(0.1);
+    tof[k].setVcselPulsePeriod(VL53L0X::VcselPeriodPreRange, 18);
+    tof[k].setVcselPulsePeriod(VL53L0X::VcselPeriodFinalRange, 14);
+#endif
+    tof[k].setMeasurementTimingBudget(33000);
+    tof[k].startContinuous(0);
+    tofReady[k] = true;
+    tofCount++;
+  }
+  for (int k = 0; k < 3; k++) for (int i = 0; i < SCAN_STEPS; i++) scanMm[k][i] = 0;
+  servoAttach(PIN_SCAN_SERVO, SCAN_SERVO_CHANNEL);
+  servoWrite(PIN_SCAN_SERVO, SCAN_SERVO_CHANNEL, SCAN_SERVO_START);
+  scanStepMs = sweepStartMs = millis() + 300;   // let the servo reach the start
+  Serial.printf("# tof scanner: %d/3 sensors, %d steps of %d deg\n", tofCount, SCAN_STEPS, SCAN_STEP_DEG);
+}
+
+// Clockwise angle (degrees, LD06 convention) of sensor k at step i.
+static int scanAngle(int k, int i) {
+  int a = TOF_MOUNT_DEG[k] + SCAN_SWEEP_SIGN * SCAN_STEP_DEG * i;
+  return ((a % 360) + 360) % 360;
+}
+
+// One sweep -> 6 LD06 packets of 12 points (2 per sensor), sent in increasing start angle so
+// the Pi's scan assembler sees one revolution per sweep.
+static void scanEmit(unsigned long now) {
+  unsigned long sweepMs = now - sweepStartMs;
+  sweepStartMs = now;
+  uint16_t speed = sweepMs > 0 ? (uint16_t)min(65535UL, 360000UL / sweepMs) : 360;   // deg/s: 360 / speed = scan time
+  const int PACKETS = 3 * SCAN_STEPS / 12;
+  int startDeg[PACKETS], sensor[PACKETS], first[PACKETS];
+  int n = 0;
+  for (int k = 0; k < 3; k++) {
+    for (int f = 0; f < SCAN_STEPS; f += 12) {
+      int lo = SCAN_SWEEP_SIGN > 0 ? f : f + 11;   // the step with the smallest angle
+      startDeg[n] = scanAngle(k, lo); sensor[n] = k; first[n] = f; n++;
+    }
+  }
+  for (int a = 1; a < n; a++) {                   // sort by start angle
+    for (int b = a; b > 0 && startDeg[b] < startDeg[b - 1]; b--) {
+      int t;
+      t = startDeg[b]; startDeg[b] = startDeg[b - 1]; startDeg[b - 1] = t;
+      t = sensor[b]; sensor[b] = sensor[b - 1]; sensor[b - 1] = t;
+      t = first[b]; first[b] = first[b - 1]; first[b - 1] = t;
+    }
+  }
+  uint8_t pkt[47];
+  char out[2 * 47 + 4];
+  for (int p = 0; p < n; p++) {
+    int k = sensor[p];
+    uint16_t start = (uint16_t)(startDeg[p] * 100);
+    uint16_t end = (uint16_t)(((startDeg[p] + 11 * SCAN_STEP_DEG) % 360) * 100);
+    pkt[0] = 0x54; pkt[1] = 0x2C;
+    pkt[2] = speed & 0xFF; pkt[3] = speed >> 8;
+    pkt[4] = start & 0xFF; pkt[5] = start >> 8;
+    for (int j = 0; j < 12; j++) {
+      int step = SCAN_SWEEP_SIGN > 0 ? first[p] + j : first[p] + 11 - j;   // increasing angle
+      uint16_t mm = scanMm[k][step];
+      pkt[6 + 3 * j] = mm & 0xFF;
+      pkt[7 + 3 * j] = mm >> 8;
+      pkt[8 + 3 * j] = mm ? 200 : 0;
+    }
+    pkt[42] = end & 0xFF; pkt[43] = end >> 8;
+    uint16_t stamp = (uint16_t)(now & 0xFFFF);
+    pkt[44] = stamp & 0xFF; pkt[45] = stamp >> 8;
+    pkt[46] = crc8(pkt, 46);
+    out[0] = 'L'; out[1] = ' ';
+    bytesToHex(pkt, 47, out + 2, sizeof(out) - 2);
+    Serial.println(out);
+  }
+  scanSweeps++;
+}
+
+static void scanTick(unsigned long now) {
+  if (tofCount == 0 || (long)(now - scanStepMs) < (long)SCAN_SETTLE_MS) return;
+  for (int k = 0; k < 3; k++) {
+    uint16_t mm = 0;
+    if (tofReady[k]) {
+      mm = tof[k].readRangeContinuousMillimeters();
+      if (tof[k].timeoutOccurred() || mm >= TOF_MAX_MM || mm < 20) mm = 0;   // 0 = no return
+    }
+    scanMm[k][scanStep] = mm;
+  }
+  int next = scanStep + scanDir;
+  if (next < 0 || next >= SCAN_STEPS) {           // end of a sweep: send it, then sweep back
+    scanEmit(now);
+    scanDir = -scanDir;
+    next = scanStep + scanDir;
+  }
+  scanStep = next;
+  servoWrite(PIN_SCAN_SERVO, SCAN_SERVO_CHANNEL, SCAN_SERVO_START + scanStep * SCAN_STEP_DEG);
+  scanStepMs = now;
+}
+#endif
+
+// ------------------------------------------------------------------ ultrasonic HC-SR04 (front)
+#if ULTRASONIC_ENABLED
+unsigned long lastUsMs = 0;
+static void usBegin() {
+  pinMode(PIN_US_TRIG, OUTPUT);
+  digitalWrite(PIN_US_TRIG, LOW);
+  pinMode(PIN_US_ECHO, INPUT);
+}
+static void usTick(unsigned long now) {
+  if (now - lastUsMs < US_PERIOD_MS) return;
+  lastUsMs = now;
+  digitalWrite(PIN_US_TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(PIN_US_TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(PIN_US_TRIG, LOW);
+  unsigned long echoUs = pulseIn(PIN_US_ECHO, HIGH, US_TIMEOUT_US);
+  if (echoUs == 0) Serial.println("US -1");
+  else Serial.printf("US %.3f\n", echoUs * 0.000343f / 2.0f);
 }
 #endif
 
@@ -256,23 +427,12 @@ const int ID_HISTORY = 8;
 String usedIds[ID_HISTORY];
 int usedCount = 0, usedNext = 0;
 
-static void servoInit() {
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  ledcAttach(PIN_SERVO, 50, 14);
-#else
-  ledcSetup(0, 50, 14);
-  ledcAttachPin(PIN_SERVO, 0);
-#endif
-}
+float tempSum = 0;
+int tempSamples = 0;
+float tempBase = NAN;
 
 static void servoMove(int angle, unsigned long holdMs) {
-  int pulseUs = 500 + (long)angle * 1900 / 180;            // 500..2400 us
-  uint32_t duty = (uint32_t)pulseUs * (1UL << 14) / 20000UL;
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  ledcWrite(PIN_SERVO, duty);
-#else
-  ledcWrite(0, duty);
-#endif
+  servoWrite(PIN_SERVO, 0, angle);
   delay(holdMs);   // short (<1 s) and only on a DROP command
 }
 
@@ -299,6 +459,13 @@ static void dropBeacon(const String& id) {
     Serial.printf("{\"type\":\"drop_result\",\"id\":\"%s\",\"ok\":true,\"duplicate\":true,\"left\":%d}\n", id.c_str(), beaconsLeft);
     return;
   }
+#if !DISPENSER_ENABLED
+  // No dispenser fitted: the Pi falls back to manual placement (an operator puts a beacon
+  // at the map position shown on the dashboard, and the Writer writes it over LoRa).
+  Serial.printf("{\"type\":\"drop_result\",\"id\":\"%s\",\"ok\":false,\"left\":%d,\"reason\":\"no_dispenser\"}\n", id.c_str(), beaconsLeft);
+  rememberId(id);
+  return;
+#endif
   if (beaconsLeft <= 0) {
     Serial.printf("{\"type\":\"drop_result\",\"id\":\"%s\",\"ok\":false,\"left\":0,\"reason\":\"empty\"}\n", id.c_str());
     return;
@@ -317,12 +484,16 @@ static int readGas() {
 }
 
 static void payloadBegin() {
+#if FLAME_ENABLED
   pinMode(PIN_FLAME_DO, INPUT);
+#endif
   pinMode(PIN_GAS_DO, INPUT);
   pinMode(PIN_GAS_AO, INPUT);
   analogSetPinAttenuation(PIN_GAS_AO, ADC_11db);
-  servoInit();
+#if DISPENSER_ENABLED
+  servoAttach(PIN_SERVO, 0);
   servoMove(SERVO_CLOSED, 500);
+#endif
 #if USE_DHT22
   dht.begin();
 #endif
@@ -347,18 +518,30 @@ static void payloadTick(unsigned long now) {
       Serial.printf("{\"type\":\"gas\",\"value\":%d,\"baseline\":%d,\"do\":%s}\n", v, gasBase, doHit ? "true" : "false");
     }
   }
-  // Flame
+#if FLAME_ENABLED
   int raw = digitalRead(PIN_FLAME_DO);
   bool fire = FLAME_ACTIVE_LOW ? (raw == LOW) : (raw == HIGH);
   if (fire && now - lastFireMs > EVENT_COOLDOWN_MS) {
     lastFireMs = now;
-    Serial.println("{\"type\":\"fire\",\"value\":1}");
+    Serial.println("{\"type\":\"fire\",\"value\":1,\"source\":\"flame\"}");
   }
+#endif
 #if USE_DHT22
   if (now - lastEnvMs > ENV_PERIOD_MS) {
     lastEnvMs = now;
     float t = dht.readTemperature(), h = dht.readHumidity();
-    if (!isnan(t) && !isnan(h)) Serial.printf("{\"type\":\"env\",\"temp_c\":%.1f,\"humidity\":%.1f}\n", t, h);
+    if (!isnan(t) && !isnan(h)) {
+      Serial.printf("{\"type\":\"env\",\"temp_c\":%.1f,\"humidity\":%.1f}\n", t, h);
+#if FIRE_FROM_HEAT
+      if (tempSamples < 5) {                       // first readings = ambient baseline
+        tempSum += t;
+        if (++tempSamples == 5) tempBase = tempSum / 5.0f;
+      } else if ((t >= FIRE_TEMP_C || t - tempBase >= FIRE_RISE_C) && now - lastFireMs > EVENT_COOLDOWN_MS) {
+        lastFireMs = now;
+        Serial.printf("{\"type\":\"fire\",\"value\":1,\"source\":\"heat\",\"temp_c\":%.1f,\"baseline\":%.1f}\n", t, tempBase);
+      }
+#endif
+    }
   }
 #endif
 }
@@ -395,6 +578,15 @@ static void handleLine(char* text) {
   }
 #endif
   if (startsWithWord(text, "IMU")) { imuCalibrate(); return; }
+#if TOF_SCANNER_ENABLED
+  if (startsWithWord(text, "SCAN")) {               // SCAN OFF stops the servo sweep, SCAN ON restarts it
+    bool on = strstr(text, "ON") || strstr(text, "on");
+    tofCount = 0;
+    for (int k = 0; k < 3; k++) if (tofReady[k] && on) tofCount++;
+    Serial.println(on ? "# scanner on" : "# scanner off");
+    return;
+  }
+#endif
   if (startsWithWord(text, "INFO")) {
     Serial.printf("# robot_esp32 role=%s radio=%d imu=%d", ROBOT_IS_WRITER ? "writer" : "executor", radioReady, imuReady);
 #if ENCODERS_ENABLED
@@ -402,6 +594,12 @@ static void handleLine(char* text) {
 #endif
 #if LIDAR_ENABLED
     Serial.printf(" lidar_packets=%lu lidar_crc_err=%lu", lidarPackets, lidarCrcErrors);
+#endif
+#if TOF_SCANNER_ENABLED
+    Serial.printf(" tof_sensors=%d tof_sweeps=%lu", tofCount, scanSweeps);
+#endif
+#if ULTRASONIC_ENABLED
+    Serial.print(" ultrasonic=1");
 #endif
     Serial.println();
     return;
@@ -448,7 +646,20 @@ void setup() {
   Serial.printf("# LivingMap robot ESP32 (%s)\n", ROBOT_IS_WRITER ? "Writer" : "Executor");
   radioReady = theRadio().begin();
   Serial.println(radioReady ? "# radio ready" : "ERR radio_init_failed");
+  crcInit();
+  Wire.begin(PIN_IMU_SDA, PIN_IMU_SCL);            // shared I2C bus: MPU6050 and VL53L0X
+  Wire.setClock(400000);
+#if IMU_ENABLED
   imuBegin();
+#else
+  Serial.println("# no imu on this robot (heading from the encoders)");
+#endif
+#if TOF_SCANNER_ENABLED
+  tofBegin();
+#endif
+#if ULTRASONIC_ENABLED
+  usBegin();
+#endif
 #if ENCODERS_ENABLED
   encodersBegin();
 #endif
@@ -467,6 +678,12 @@ void loop() {
   readRadio();
 #if LIDAR_ENABLED
   lidarTick();
+#endif
+#if TOF_SCANNER_ENABLED
+  scanTick(now);
+#endif
+#if ULTRASONIC_ENABLED
+  usTick(now);
 #endif
   imuTick(now);
 #if ENCODERS_ENABLED

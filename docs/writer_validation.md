@@ -10,7 +10,7 @@
 
 | Area | Status | Result | Remaining limit |
 |---|---|---|---|
-| Beacon deployment | Pass in tests | A drop that fails to persist spends no beacon and no sequence number, and can be retried; a durable new drop is kept even if updating the previous beacon fails | Physical RF and dispenser behaviour are checked on the prototype |
+| Beacon deployment | Pass in tests | A drop that fails to persist spends no beacon and no sequence number, and can be retried; a durable new drop is kept even if updating the previous beacon fails | Physical RF and manual placement are checked on the prototype |
 | Battery | Pass in simulation | Motor energy is measured from odometry, so a SLAM map correction no longer drains the battery model; the return reserve and the latched return request are kept | The battery model is synthetic; the real pack must be measured |
 | Emergency (Writer destroyed) | Pass in simulation | Repeated "destroyed" requests keep the first 3 s dying-gasp deadline; late beacon drops after a failure are refused, while existing beacons keep advertising | Physical failure modes are not simulated |
 | Navigation | Partial | A* stays the primary planner; only on NO_VALID_PATH is Dijkstra tried once, before the normal recoveries | Some unreachable goals remain |
@@ -123,11 +123,11 @@ tests only.
 
 | Scenario | Status in simulation | How the prototype addresses it |
 |---|---|---|
-| LiDAR stops updating | No stale-scan guard in the Writer | `serial_hub` restarts on failure; the acceptance checklist includes a LiDAR-loss test |
+| LiDAR stops updating | No stale-scan guard in the Writer | `serial_hub` restarts on failure; the ultrasonic front stop; the acceptance checklist includes a LiDAR-loss test |
 | Stale localization | No pose-age gate in the frontier node | SLAM on live LD06 scans; bench test step 5 |
 | Nav2 unavailable before a goal | No goal is sent; no alarm or deadline | Launch order and lifecycle manager; visible in the dashboard state |
 | Radio quality below the relay threshold | Policy tested (threshold 0.85) | Real LoRa link quality from the gateway heartbeat (`radio/writer_link`) |
-| Beacon drop delayed, rejected or jammed | Mock-tested | `drop_result` from the ESP32, 5 s timeout, manual-placement fallback, 30 s write confirmation |
+| Beacon drop delayed or not placed | Mock-tested | No dispenser: manual placement at the published position, WRITE repeated for up to 5 min, then `unconfirmed` |
 | Sudden battery drop | Battery is a model | Measured pack; calibrated on site |
 | Repeated external cancellations of a frontier | Can cause goal churn | Open policy decision |
 | Cancellation result never arrives | Explorer could stay busy | Needs a ROS action-level reproduction |

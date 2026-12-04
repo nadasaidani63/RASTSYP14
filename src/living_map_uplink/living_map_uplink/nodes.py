@@ -1,6 +1,6 @@
 """ROS wrappers of the TCP long-distance link. Same topics as living_map_link_sim.
 
-gateway_uplink (on the gateway Pi, TCP client -> command post):
+gateway_uplink (on the gateway laptop, TCP client -> command post):
   in  link/gateway_tx (String)   snapshots from the gateway node
   out gateway/link_rx (String)   commands from the command post
   out link/status     (Bool)     link up/down: the gateway holds snapshots during an outage

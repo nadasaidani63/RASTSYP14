@@ -4,8 +4,8 @@
     ros2 launch living_map_bringup hw_writer.launch.py [camera:=false] [auto_explore:=false]
 
 Replaces Gazebo, the simulated event zones, the simulated radio and scan_frames with:
-serial_hub (ESP32: LiDAR, IMU, gas/flame, dispenser, LoRa), base_driver (6 motors),
-event_fusion + victim_camera, lora_bridge (role writer). SLAM Toolbox, Nav2, the
+serial_hub (ESP32: LD06 LiDAR, ultrasonic, gas/heat, LoRa), base_driver (2 motors),
+event_fusion + victim_camera (only with camera:=true and a camera fitted), lora_bridge (role writer). SLAM Toolbox, Nav2, the
 Writer brain, frontier explorer and beacon manager are the same nodes as in simulation.
 """
 from __future__ import annotations
