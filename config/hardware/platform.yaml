@@ -1,0 +1,50 @@
+# Real-robot geometry and speeds (TP101 tank chassis, 2 track motors + encoders, 1 x L298N; Writer and Executor on a Raspberry Pi 4 Model B each).
+# The hardware launch files read this file and generate Nav2 / SLAM parameter files
+# from config/nav2/*.yaml and config/slam/writer.yaml (written to $LIVING_MAP_RUNTIME_DIR),
+# so the simulation files stay untouched. MEASURE your robot and edit the values here.
+robot:
+  length_m: 0.21            # TP101 is 193 mm long: MEASURE with everything mounted (LiDAR, boards)
+  width_m: 0.17             # TP101 is 163 mm wide including the tracks
+  footprint_padding_m: 0.03
+  inflation_radius_m: 0.25  # simulated Husky used 1.5 m: far too wide for a small tunnel
+  laser_x_m: 0.0            # LiDAR position on base_link (centre of the rotating head)
+  laser_y_m: 0.0
+  laser_z_m: 0.12            # TP101 is 60 mm high + LiDAR mount: MEASURE
+  laser_yaw_rad: 0.0        # LiDAR 0 deg mark vs robot forward (see also serial_hub lidar_yaw_offset_deg)
+speeds:
+  writer_linear_mps: 0.18   # explore slowly: dead-reckoning odometry, SLAM must keep up
+  rescue_linear_mps: 0.20
+  angular_radps: 0.8
+  lookahead_m: 0.45
+nav2:
+  transform_tolerance_s: 0.5   # Pi scheduling + 10 Hz scans
+  # CPU budget for a Raspberry Pi 4 (simulation: 12 Hz controller, 8 Hz local costmap)
+  controller_frequency_hz: 10.0
+  local_costmap_update_hz: 5.0
+  global_costmap_update_hz: 1.0
+  local_costmap_size_m: 3
+  global_costmap_resolution_m: 0.05
+slam:
+  max_laser_range_m: 8.0       # LD06 is rated 12 m; beyond 8 m its returns are sparse
+  minimum_travel_distance_m: 0.10
+  minimum_travel_heading_rad: 0.15
+# Executor mission geometry, scaled down from the simulated Husky values.
+executor:
+  target_tolerance_m: 0.6
+  waypoint_clearance_m: 0.35
+  final_clearance_m: 0.45
+  hazard_block_radius_m: 1.0
+  graph_connect_radius_m: 2.0
+  target_protect_radius_m: 0.4
+  fire_tolerance_m: 1.0
+  fire_core_m: 0.4
+  home_tolerance_m: 0.3
+  pass_waypoint_m: 0.4
+# Beacon placement for a 5-beacon dispenser in a small arena.
+beacons:
+  beacon_capacity: 5
+  event_reserve: 2
+  navigation_spacing_m: 2.5
+  junction_separation_m: 1.2
+  reuse_radius_m: 0.6
+  entrance_x: -0.5

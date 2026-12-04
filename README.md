@@ -1,0 +1,205 @@
+# LivingMap
+
+**Spatial memory for emergency robots: TSYP14 mines & tunnels challenge**
+
+> If the Writer is lost, the map is not.
+
+A **Writer** robot explores a mine without GPS. It builds a map, detects events (victims, fire,
+gas, blocked paths) and drops radio **beacons** that remember *what happened, where to go and
+when the memory was written*. The beacons relay these memories to a **gateway** at the mine
+entrance, which converts positions to GPS and forwards them to a distant **command post**.
+The command post then briefs an **Executor** robot, which continues the mission using the
+inherited map and memories, acts on each target and writes the result back into the beacons.
+
+![LivingMap architecture: Writer and Executors inside the mine, beacon mesh, gateway and command post](docs/diagrams/architecture.svg)
+
+## Start here
+
+| I want to… | Read |
+|---|---|
+| **Build and run the physical prototype** | [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md): parts, wiring, flashing, setup, bench tests, calibration, mission run, acceptance checklist |
+| **Run the full simulation** (Gazebo, ROS 2) | [instructions.md](instructions.md) |
+| **See the system without ROS** | [Run it without ROS](#without-ros) below |
+| **Follow a live demonstration** | [docs/DEMONSTRATION.md](docs/DEMONSTRATION.md) |
+| **Understand the design** | [Documentation index](docs/README.md) |
+| **Check the evidence** | [Requirements check](docs/REQUIREMENTS_CHECK.md) · [Recorded runs](docs/results/README.md) · [Test report](docs/TEST_REPORT.md) · [Writer validation](docs/writer_validation.md) |
+| **Look up an interface or feature** | [System reference](docs/SYSTEM_REFERENCE.md) · [Feature catalogue](docs/FEATURES.md) |
+
+## The prototype at a glance
+
+| Unit | Hardware | Software that runs on it |
+|---|---|---|
+| **Writer robot** | TP101 tracked chassis + 2 track encoders, Raspberry Pi 4 Model B, ESP32 + Ra-02 LoRa (433 MHz), LD06 LiDAR, MPU6050, MQ2 gas, flame and DHT22 sensors, Pi Camera Module 3, servo beacon dispenser | SLAM Toolbox, Nav2, frontier exploration, beacon placement, event fusion, YOLO victim detection |
+| **Executor robot** | Same base (Raspberry Pi 4 Model B, ESP32 + LoRa, LD06, MPU6050, encoders) | AMCL in the Writer's map, Nav2, mission execution, beacon write-back |
+| **5 beacons** | ESP32 + Ra-02 + battery | Store memories, advertise and relay them (mesh) |
+| **Gateway** | Raspberry Pi + LoRa USB dongle (+ optional GPS) | Receives memories, map → GPS conversion, store-and-forward uplink |
+| **Command post** | Ubuntu laptop | Mission dispatch, live dashboard, E-STOP and recall |
+
+The decision-making software is the same in simulation and on the robots. Only the layer that
+touches the world changes (Gazebo ↔ motor/sensor drivers, simulated radio ↔ real LoRa). The
+table at the top of the [implementation guide](docs/IMPLEMENTATION_GUIDE.md) lists each swap.
+
+## Mission workflow
+
+![Six numbered steps: explore, record, relay, translate, brief and resolve; results return to the same beacons](docs/diagrams/data_flow.svg)
+
+1. **Explore.** The Writer maps the mine with LiDAR SLAM and frontier exploration.
+2. **Record.** On an event, it drops a beacon at a safe standoff and writes a 33-byte memory
+   into it (event type, position, bearing and range to the event, severity, time). The beacon
+   confirms the write.
+3. **Relay.** Beacons advertise their memories and forward each other's, hop by hop, to the
+   gateway at the entrance.
+4. **Translate.** The gateway converts map coordinates to GPS and forwards the memories, robot
+   telemetry and the Writer's map to the command post (buffered during link outages).
+5. **Brief.** Whether the Writer returns, gets stuck or is destroyed, the memories survive in the
+   beacons. The command post briefs the Executor with the map and the memories, fire first and
+   then victims by severity, confidence and freshness.
+6. **Resolve.** The Executor localizes in the inherited map, follows the beacon route around
+   known hazards, acts on each target and writes `RESOLVED` (or `SUSPECT`, if its LiDAR
+   contradicts a "blocked path" memory) back into the beacon, so later readers know.
+
+Throughout the mission the dashboard shows the map, robots, memories and results live. E-STOP and
+recall reach the robots through the gateway heartbeat.
+
+## Why this design
+
+- **Memory belongs to the environment.** Beacon records persist independently of the Writer.
+- **A beacon describes an event from a safe standoff.** Its position marks a place already reached;
+  its bearing and range locate the event.
+- **The communication boundary is explicit.** Inside the mine, everything travels over the beacon
+  radio mesh; there is no direct robot–command-post link.
+- **Decisions stay with the right component.** The command post chooses the robot and ordered
+  targets. Each Executor plans its own route through inherited beacons and avoids known hazards.
+- **Results become shared knowledge.** A confirmed `RESOLVED` write-back tells later readers that
+  a fire was extinguished or a victim assisted.
+
+## What a beacon remembers
+
+Each **33-byte beacon frame** stores the event's identity, timestamp, position, guidance and
+status, plus chain references, a time-to-live and a CRC integrity check.
+
+![The 33-byte beacon frame: identity, time, position, guidance, event, chain, TTL and CRC fields](docs/diagrams/beacon_frame.png)
+
+[Vector diagram](docs/diagrams/beacon_frame.svg) · [Field definitions and encoding](docs/beacon_protocol.md)
+
+## Evidence
+
+These are **individual recorded autonomous simulation runs** on the 4 October 2026 layout.
+In each one the system resolved one fire and two victim memories.
+
+![Objective completion times: destroyed Writer 219 seconds, stuck Writer 180 seconds, returned Writer 317 seconds](docs/diagrams/results.svg)
+
+| Writer outcome | Fire resolved | Victims resolved | Elapsed to objectives complete | Evidence |
+|---|---:|---:|---:|---|
+| Destroyed; link outage also injected | 1 / 1 | 2 / 2 | 219 s | [Log](docs/results/run_destroyed.log) · [snapshot](docs/results/run_destroyed_state.json) |
+| Stuck; radio remains active | 1 / 1 | 2 / 2 | 180 s | [Log](docs/results/run_stuck.log) |
+| Returns home | 1 / 1 | 2 / 2 | 317 s | [Log](docs/results/run_return.log) · [snapshot](docs/results/run_return_state.json) |
+
+These timings stop when the objectives are complete, **before the return journeys finish**. They are
+single runs, not averages or reliability estimates. The 5 October spacious-layout
+[snapshot](docs/results/run_spacious_state.json) records all three resolved events, with both
+Executor robots back at the entrance:
+
+![Recorded mission separated into Writer memory, fire response and victim rescue, using the 5 October snapshot](docs/diagrams/mission_maps.svg)
+
+**Automated tests:** 415 pass and 11 are skipped when ROS is absent. They cover:
+
+- **Protocol and memory:** encoding, aging, placement and persistence.
+- **Radio and links:** the RF mesh, the LoRa link and the uplink.
+- **Position and decisions:** GPS conversion and policies.
+- **Hardware drivers:** track mixing, encoder odometry, the speed loop, LiDAR and IMU parsing.
+- **End-to-end missions:** every Writer outcome, E-STOP, link outage and beacon loss, run through
+  the real command post against the standalone simulator.
+
+See the [test report](docs/TEST_REPORT.md).
+
+## Run it
+
+### Physical prototype
+
+Follow [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md) step by step. In short:
+
+```bash
+# command post        → ros2 launch living_map_bringup hw_command_post.launch.py
+# gateway             → ros2 launch living_map_bringup hw_gateway.launch.py command_post_host:=<laptop IP>
+# Writer              → ros2 launch living_map_bringup hw_writer.launch.py
+# Executor            → ros2 launch living_map_bringup hw_executor.launch.py
+```
+
+### Simulation
+
+Use Ubuntu 24.04, ROS 2 Jazzy and Gazebo Harmonic with a working OpenGL desktop. The suggested
+machine has 8 CPU cores and 16 GB of RAM. Installation details are in
+[instructions.md](instructions.md).
+
+```bash
+./scripts/bootstrap.sh     # install dependencies once
+./scripts/build.sh
+./scripts/test.sh
+./scripts/run_demo.sh
+```
+
+Open **http://localhost:8081**, choose **Destroyed**, **Stuck** or **Returns** and click
+**Run full demo**. The **http://localhost:8081/harness** page places events and injects faults.
+
+### Without ROS
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+./scripts/run_standalone.sh        # http://127.0.0.1:8081
+```
+
+This runs the same dashboard and command post, driven by a lightweight grid simulator. The
+simulator uses the project's own beacon protocol, placement policy, radio mesh and gateway models.
+It has no physics, SLAM or Nav2, so use it to explore the operator workflow, not navigation.
+
+## Where each challenge requirement is answered
+
+| Challenge requirement | Implementation | Documentation |
+|---|---|---|
+| Writer autonomy in a GPS-denied environment | LiDAR SLAM, frontier exploration, Nav2, stuck detection, battery-aware return | [Architecture](docs/architecture.md) |
+| Beacon placement and drop mechanism | Event-standoff, entrance, junction, relay and spacing policies; servo dispenser with radio-confirmed write | [Beacon design](docs/beacon_protocol.md#2-deciding-what-to-record-and-where) · [Wiring](docs/IMPLEMENTATION_GUIDE.md) |
+| Compact messages, RF broadcast and aging | 33-byte CRC-protected frame, LoRa mesh relay, per-event TTL | [Protocol](docs/beacon_protocol.md) |
+| Robot coordinates → real-world GPS | Map → gateway-relative ENU → WGS84, with compass bearings and a GPS-anchored gateway | [Coordinate frames](docs/coordinate_frames.md) |
+| Outside Network Area; no direct robot–command-post link | Gateway reception, translation, store-and-forward uplink, entrance briefing | [Data flow](docs/data_flow.md) |
+| Executor briefing and inherited navigation | Map and memory seed, AMCL in the Writer's map, beacon graph, hazard keep-out, write-back | [Architecture](docs/architecture.md#how-the-executors-move-and-act) |
+| Live map at the command post | Occupancy map, memories, routes, robot telemetry, mission status, E-STOP | [Screenshots](docs/screenshots/README.md) |
+| Failure cases | Detection, response, evidence and residual limits | [Failure analysis](docs/failure_analysis.md) |
+| Physical prototype (two robots, radio, gateway) | Drivers, firmware, launch files and the step-by-step build | [Implementation guide](docs/IMPLEMENTATION_GUIDE.md) |
+
+## Scope and limits
+
+- **Simulation vs. prototype.** In simulation, events come from configured zones; assistance and
+  extinguishing are timed actions. The radio, the long-distance link and the batteries are
+  explicit models. On the prototype, real sensors and LoRa radios replace them. Their
+  performance must be measured with the [acceptance checklist](docs/IMPLEMENTATION_GUIDE.md).
+- **Not implemented.** There is one gateway, and there is no gas neutralization.
+- **Completion.** `MISSION_COMPLETE` means the robot finished processing its targets. It can
+  include skipped targets or an unconfirmed write-back, and it comes before the end of the return
+  journey. Judge success from the target results, the `RESOLVED` memories and the return details
+  together; see
+  [failure analysis](docs/failure_analysis.md#interpreting-completion).
+
+All limits are listed in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `src/living_map_writer`, `src/living_map_events` | Exploration supervisor, event sensing and Writer autonomy |
+| `src/living_map_beacons`, `src/living_map_radio` | Beacon protocol, placement, aging and the RF mesh model |
+| `src/living_map_gateway`, `src/living_map_link_sim` | Outside Network Area and long-distance link model |
+| `src/living_map_executor` | Mission inheritance, beacon routes, hazard policy, actions and write-back |
+| `src/living_map_command_post`, `src/living_map_dashboard` | Dispatch, simulation harness and browser interface |
+| `src/living_map_hardware` | Real-robot drivers: ESP32 serial hub, track motor driver with encoder odometry, event fusion, camera victim detection, bench tools |
+| `src/living_map_lora` | Bridge between ROS and the LoRa beacon network |
+| `src/living_map_uplink` | Gateway ↔ command post TCP link with store and forward |
+| `src/living_map_interfaces` | ROS messages and services |
+| `src/living_map_sim`, `src/living_map_bringup` | Robot models, mine world, simulation and hardware launch files |
+| `src/living_map_standalone` | ROS-free simulator behind `tools/standalone.py` |
+| `firmware/robot_esp32` | Robot ESP32: LiDAR, IMU, encoders, sensors, servo, LoRa |
+| `firmware/lora_network` | Beacon and gateway dongle firmware, shared radio configuration |
+| `config/` | Simulation parameters; `config/hardware/` for the prototype |
+| `tests/`, `tools/`, `scripts/` | Automated test suite, standalone tools, setup and run commands |
+| `patches/`, `tests/native/` | Opt-in SLAM Toolbox grid-extent fix and native C++ checks ([Writer validation](docs/writer_validation.md)) |
+| `docs/` | Implementation guide, technical documents, figures and recorded evidence |
