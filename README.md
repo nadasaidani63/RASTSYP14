@@ -20,12 +20,14 @@ inherited map and memories, acts on each target and writes the result back into 
 | I want to… | Read |
 |---|---|
 | **Build and run the physical prototype** | [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md): parts, wiring, flashing, setup, bench tests, calibration, mission run, acceptance checklist |
-| **Run the full simulation** (Gazebo, ROS 2) | [instructions.md](instructions.md) |
+| **Flash the ESP32 boards** (robots, beacons, gateway dongle) | [firmware/README.md](firmware/README.md): which sketch goes on which board |
+| **Run the full simulation** (Gazebo, ROS 2) | [docs/SIMULATION_GUIDE.md](docs/SIMULATION_GUIDE.md) |
 | **See the system without ROS** | [Run it without ROS](#without-ros) below |
 | **Follow a live demonstration** | [docs/DEMONSTRATION.md](docs/DEMONSTRATION.md) |
 | **Understand the design** | [Documentation index](docs/README.md) |
 | **Check the evidence** | [Requirements check](docs/REQUIREMENTS_CHECK.md) · [Recorded runs](docs/results/README.md) · [Test report](docs/TEST_REPORT.md) · [Writer validation](docs/writer_validation.md) |
 | **Look up an interface or feature** | [System reference](docs/SYSTEM_REFERENCE.md) · [Feature catalogue](docs/FEATURES.md) |
+| **See who built what** (8 Phase 2 teams) | [docs/TEAMS.md](docs/TEAMS.md) |
 
 ## The prototype at a glance
 
@@ -117,7 +119,7 @@ resolved events, with both Executor robots back at the entrance:
 
 ![Recorded Gazebo simulation mission separated into Writer memory, fire response and victim rescue, using the 5 October snapshot](docs/diagrams/mission_maps.svg)
 
-**Automated tests:** 428 pass and 11 are skipped when ROS is absent. They cover:
+**Automated tests:** 476 pass and 11 are skipped when ROS is absent. They cover:
 
 - **Protocol and memory:** encoding, aging, placement and persistence.
 - **Radio and links:** the RF mesh, the LoRa link and the uplink.
@@ -145,7 +147,7 @@ Follow [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md) step by step
 
 Use Ubuntu 24.04, ROS 2 Jazzy and Gazebo Harmonic with a working OpenGL desktop. The suggested
 machine has 8 CPU cores and 16 GB of RAM. Installation details are in
-[instructions.md](instructions.md).
+[docs/SIMULATION_GUIDE.md](docs/SIMULATION_GUIDE.md).
 
 ```bash
 ./scripts/bootstrap.sh     # install dependencies once
@@ -212,9 +214,10 @@ All limits are listed in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 | `src/living_map_interfaces` | ROS messages and services |
 | `src/living_map_sim`, `src/living_map_bringup` | Robot models, mine world, simulation and hardware launch files |
 | `src/living_map_standalone` | ROS-free simulator behind `tools/standalone.py` |
-| `firmware/robot_esp32` | Robot ESP32: LiDAR, IMU, encoders, sensors, servo, LoRa |
+| `firmware/` | [What to flash on each board](firmware/README.md) |
+| `firmware/robot_esp32` | Robot ESP32: LD06 LiDAR (Writer) or ToF scanner (Executor), IMU, encoders, ultrasonic, gas and heat sensors, LoRa |
 | `firmware/lora_network` | Beacon and gateway dongle firmware, shared radio configuration |
 | `config/` | Simulation parameters; `config/hardware/` for the prototype |
 | `tests/`, `tools/`, `scripts/` | Automated test suite, standalone tools, setup and run commands |
 | `patches/`, `tests/native/` | Opt-in SLAM Toolbox grid-extent fix and native C++ checks ([Writer validation](docs/writer_validation.md)) |
-| `docs/` | Implementation guide, technical documents, figures and recorded evidence |
+| `docs/` | Implementation and simulation guides, technical documents, team map, figures and recorded evidence |
