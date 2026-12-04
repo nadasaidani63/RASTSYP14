@@ -1,0 +1,16 @@
+# Gateway Pi at the mine entrance: LoRa dongle on USB + uplink to the command post.
+serial_hub:
+  ros__parameters:
+    robot_id: gateway
+    port: /dev/ttyUSB0          # LoRa dongle (firmware/lora_network/ready_to_upload/dongle)
+    baud: 115200                # SERIAL_BAUD in livingmap_config.h
+gateway_uplink:
+  ros__parameters:
+    host: 192.168.1.10          # command-post laptop address (static IP or DHCP reservation)
+    port: 5600
+    retry_s: 3.0
+command_post_uplink:
+  ros__parameters:
+    host: 0.0.0.0
+    port: 5600
+    retry_s: 3.0

@@ -1,0 +1,11 @@
+# Survey the gateway on site (phone GPS or `gps_anchor_tool` with a USB NMEA receiver)
+# and write the values here. heading_deg: counter-clockwise from geographic East to the
+# Writer map +X axis (ENU yaw). Compass bearing B of the robot's start heading -> 90 - B.
+latitude: 36.806500
+longitude: 10.181500
+altitude: 10.0
+heading_deg: 0.0
+# Gateway position in the Writer's map frame (the Writer's start pose is the map origin).
+map_x: -0.5
+map_y: 0.0
+frame: gateway_enu

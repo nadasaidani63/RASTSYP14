@@ -1,0 +1,43 @@
+# Executor robot: same base, no dispenser, no sensors (robot_esp32 with ROBOT_IS_WRITER 0).
+# Board: Raspberry Pi 4 Model B, Ubuntu Server 24.04 64-bit (2 GB or more: AMCL + Nav2, no SLAM, no camera).
+serial_hub:
+  ros__parameters:
+    robot_id: executor
+    port: /dev/ttyAMA0          # Pi header UART (GPIO14 TXD -> ESP32 RX0, GPIO15 RXD <- ESP32 TX0). Pi 4: needs dtoverlay=disable-bt
+    baud: 921600                # = LINK_BAUD in firmware/robot_esp32/robot_config.h
+    lidar_yaw_offset_deg: 0.0   # rotate until a wall in front of the robot shows at 0 deg in RViz
+    lidar_bins: 450
+    lidar_range_max_m: 12.0
+    battery_empty_v: 10.5       # 3S pack
+    battery_full_v: 12.6
+base_driver:
+  ros__parameters:
+    robot_id: executor
+    dry_run: false
+    gpio_chips: [0]             # Raspberry Pi 4 Model B: gpiochip0
+    pwm_hz: 1000
+    # TP101 tank chassis (193 x 163 mm), one motor per track on ONE L298N.
+    track_width_m: 0.13         # MEASURE: centre of left track to centre of right track
+    max_wheel_speed_mps: 0.30   # MEASURE: run motor_test at --duty 1.0 on the floor, distance / time
+    deadband: 0.40              # tracks need more torque to start than wheels: raise if a track hums without moving
+    cmd_timeout_s: 0.5
+    speed_scale: 1.0            # only used without encoders (dead reckoning)
+    motor_tau_s: 0.25
+    use_imu_yaw: true           # gyro heading: tracks slip when turning, the encoders over-count rotation
+    # Track encoders on the ESP32 (GPIO32/33 left, GPIO36/39 right).
+    encoder_mode: quadrature    # quadrature (A+B) | single (one channel, e.g. LM393 slotted disc) | none
+    # CALIBRATE (0 = not calibrated -> dead reckoning): mark the floor, push the robot exactly 1 m
+    # straight with `ros2 topic echo /executor/wheel_ticks` running; counts_per_m = change of the count.
+    # Estimate: (encoder pulses per motor turn x 4 for quadrature x gear ratio) / (pi x sprocket diameter in m).
+    encoder_counts_per_m: 0.0
+    encoder_invert_left: false  # motor_test --encoder-port says CHECK and the count goes DOWN going forward -> true
+    encoder_invert_right: false
+    encoder_timeout_s: 0.2
+    speed_control: true         # PI speed loop per track (only while the encoders report)
+    speed_kp: 1.5
+    speed_ki: 3.0
+    # name,ENA,IN1,IN2,side,invert (BCM). L298N #1 of the Cirkit drawing; #2 and #3 are removed.
+    channels:
+      - left_track,4,17,27,left,0     # ENA=GPIO4  IN1=GPIO17 IN2=GPIO27 -> OUT1/OUT2 -> left motor
+      - right_track,24,22,23,right,0  # ENB=GPIO24 IN3=GPIO22 IN4=GPIO23 -> OUT3/OUT4 -> right motor
+    estop_button_gpio: -1       # e.g. 8 if a mushroom button is wired to GND

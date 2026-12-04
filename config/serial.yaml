@@ -1,0 +1,9 @@
+/**:
+  ros__parameters:
+    # Disabled for the Gazebo demo; enable for a physical radio launch.
+    serial_enabled: false
+    serial_port: ""
+    serial_baud: 115200
+    serial_timeout: 0.05
+    serial_rssi_trailer: false
+    serial_reconnect_s: 2.0
