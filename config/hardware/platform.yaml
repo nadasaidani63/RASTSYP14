@@ -39,7 +39,7 @@ executor:
   waypoint_clearance_m: 0.18
   final_clearance_m: 0.22
   hazard_block_radius_m: 0.35   # route-graph edges this close to a hazard are dropped
-  keepout_scale: 0.3            # hazard keep-out discs: fire 1.8 -> 0.54 m, gas 2.0 -> 0.6 m, blocked 0.7 -> 0.21 m
+  keepout_scale: 0.2            # hazard keep-out discs: fire 1.8 -> 0.36 m, gas 2.0 -> 0.4 m, blocked 0.7 -> 0.14 m
   graph_connect_radius_m: 1.5
   target_protect_radius_m: 0.2
   fire_tolerance_m: 0.5

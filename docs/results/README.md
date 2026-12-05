@@ -9,9 +9,9 @@ arena is simulated at 8:1 (24 m × 24 m) because the simulated robots are mine-s
 
 | Evidence | Writer outcome | Objectives complete | Fleet back at the entrance | Events resolved |
 |---|---|---:|---:|---:|
-| [Log](arena_destroyed.log) · [snapshot](arena_destroyed_state.json) | Destroyed | 169 s | 188 s | fire + 2 victims |
-| [Log](arena_stuck.log) · [snapshot](arena_stuck_state.json) | Stuck (radio stays on) | 169 s | 188 s | fire + 2 victims |
-| [Log](arena_return.log) · [snapshot](arena_return_state.json) | Returns home | 179 s | 198 s | fire + 2 victims |
+| [Log](arena_destroyed.log) · [snapshot](arena_destroyed_state.json) | Destroyed | 159 s | 198 s | fire + 2 victims |
+| [Log](arena_stuck.log) · [snapshot](arena_stuck_state.json) | Stuck (radio stays on) | 159 s | 198 s | fire + 2 victims |
+| [Log](arena_return.log) · [snapshot](arena_return_state.json) | Returns home | 202 s | 241 s | fire + 2 victims |
 
 Times are simulated seconds from the start of the demonstration, one run each, not averages. In
 every run the Writer recorded both victims (V01 in the building, V02 in the bottom-right room), the

@@ -34,92 +34,108 @@ sim_gateway: {x: 0.90, y: 0.80}
 # The entrance line: the Writer never plans behind it (arena y, just behind the robots).
 entrance_y: 0.10
 
-# Walls as straight segments [x1, y1, x2, y2] (thickness ignored). The open sides of the
-# arena have no wall: the exploration boundary (size_m) keeps the Writer on the floor.
+# Walls as straight segments [x1, y1, x2, y2] (thickness ignored). The four elements are linked
+# by closed corridors: home -> corridor -> building (maze) -> slab passage -> fire room -> corridor
+# -> end room. The middle of the arena is closed off: no robot goes there.
 walls:
   home_room:                       # bottom-left: start area and beacon stock
     - [0.00, 0.00, 0.00, 0.88]     # west (arena edge)
     - [0.00, 0.00, 1.30, 0.00]     # south (arena edge)
-    - [0.00, 0.88, 0.36, 0.88]     # north, left of the door
-    - [0.75, 0.88, 1.30, 0.88]     # north, right of the door   (door 0.36..0.75)
-    - [1.30, 0.73, 1.30, 0.88]     # east, above the side door
-    - [1.30, 0.00, 1.30, 0.46]     # east, below the side door  (door y 0.46..0.73)
+    - [0.00, 0.88, 0.33, 0.88]     # north, left of the door
+    - [0.75, 0.88, 1.30, 0.88]     # north, right of the door   (door 0.33..0.75: the only way out)
+    - [1.30, 0.00, 1.30, 0.88]     # east (closed)
     - [0.77, 0.00, 0.77, 0.48]     # divider between the start bay and the beacon bay
-  building:                        # top-left: collapsed building (orange walls)
+  entry_corridor:                  # home room -> building (the "stairs")
+    - [0.33, 0.88, 0.33, 1.81]
+    - [0.75, 0.88, 0.75, 1.81]
+  building:                        # top-left: collapsed building, the maze (orange walls)
     - [0.00, 1.81, 0.00, 3.00]     # west (arena edge)
     - [0.00, 3.00, 1.28, 3.00]     # north (arena edge)
-    - [0.00, 1.81, 0.30, 1.81]     # south, left of the door
-    - [0.75, 1.81, 1.29, 1.81]     # south, right of the door   (door 0.30..0.75)
-    - [1.28, 1.81, 1.28, 2.39]     # east, below the door
-    - [1.28, 2.72, 1.28, 3.00]     # east, above the door       (door y 2.39..2.72, blocked by the slab)
+    - [0.00, 1.81, 0.33, 1.81]     # south, left of the door
+    - [0.75, 1.81, 1.29, 1.81]     # south, right of the door   (door 0.33..0.75)
+    - [1.28, 1.81, 1.28, 2.30]     # east, below the door
+    - [1.28, 2.66, 1.28, 3.00]     # east, above the door       (door y 2.30..2.66: onto the slab)
     - [0.32, 2.78, 0.32, 3.00]     # top cells
     - [0.72, 2.78, 0.72, 3.00]
     - [0.92, 2.78, 0.92, 3.00]
     - [0.00, 2.54, 0.33, 2.54]     # west room
     - [0.32, 2.03, 0.32, 2.39]
-    - [0.90, 2.54, 1.28, 2.54]     # east room
-    - [0.92, 2.20, 0.92, 2.54]
+    - [0.90, 2.66, 1.28, 2.66]     # east room
+    - [0.92, 2.20, 0.92, 2.66]
     - [0.63, 2.20, 0.92, 2.20]     # wall above victim V01
+  slab_passage:                    # building -> fire room, along the collapsed slab
+    - [1.28, 3.00, 2.07, 3.00]     # north
+    - [1.28, 2.22, 2.07, 2.22]     # south: slab edge and rubble (closes the middle)
   fire_room:                       # top-right
     - [2.07, 3.00, 3.00, 3.00]     # north (arena edge)
     - [3.00, 1.69, 3.00, 3.00]     # east (arena edge)
     - [2.07, 2.66, 2.07, 3.00]     # west, above the door
-    - [2.07, 1.69, 2.07, 2.25]     # west, below the door       (door y 2.25..2.66, blocked by the slab)
-    - [2.07, 1.69, 2.39, 1.69]     # south, left of the door
-    - [2.82, 1.69, 3.00, 1.69]     # south, right of the door   (door 2.39..2.82: the way in)
-  victim_room:                     # bottom-right
+    - [2.07, 1.69, 2.07, 2.25]     # west, below the door       (door y 2.25..2.66: from the slab)
+    - [2.07, 1.69, 2.36, 1.69]     # south, left of the door
+    - [2.76, 1.69, 3.00, 1.69]     # south, right of the door   (door 2.36..2.76)
+  end_corridor:                    # fire room -> end room
+    - [2.36, 0.52, 2.36, 1.69]
+    - [2.76, 0.52, 2.76, 1.69]
+  victim_room:                     # bottom-right: the end room
     - [1.98, 0.00, 3.00, 0.00]     # south (arena edge)
     - [3.00, 0.00, 3.00, 0.52]     # east (arena edge)
     - [1.98, 0.00, 1.98, 0.52]     # west
-    - [1.98, 0.52, 2.28, 0.52]     # north, left of the door
-    - [2.68, 0.52, 3.00, 0.52]     # north, right of the door   (door 2.28..2.68: the way in)
+    - [1.98, 0.52, 2.36, 0.52]     # north, left of the door
+    - [2.76, 0.52, 3.00, 0.52]     # north, right of the door   (door 2.36..2.76)
 
 # Obstacles the robots cannot cross, as rectangles [x_min, y_min, x_max, y_max].
-obstacles:
-  collapsed_slab: [1.30, 2.22, 2.05, 2.45]   # fallen slab between the building and the fire room
+obstacles: {}
+
+# Floor marks drawn on the maps, not obstacles: the robot drives along the collapsed slab.
+walkways:
+  collapsed_slab: [1.30, 2.30, 2.05, 2.62]
 
 # Mission events, in arena coordinates. Without a camera or a real fire, the Writer reports
 # these when it comes within detection_radius_m (event_sensor, arena_events:=true). The MQ2,
 # DHT22 and ultrasonic still report real gas, heat and blocked paths on top of them.
 events:
   - {id: V01, type: VICTIM, x: 1.11, y: 1.95, detection_radius_m: 0.40, severity: 4, confidence: 0.9,
-     note: "yellow figure inside the building, east room"}
+     note: "yellow figure inside the building (maze), east room"}
   - {id: V02, type: VICTIM, x: 2.44, y: 0.28, detection_radius_m: 0.55, severity: 3, confidence: 0.95,
      note: "figure lying in the bottom-right room"}
   - {id: F01, type: FIRE, x: 2.69, y: 2.42, detection_radius_m: 0.70, severity: 5, confidence: 0.92,
-     note: "fire in the top-right room, seen from its south door"}
-  - {id: P01, type: BLOCKED_PATH, x: 1.70, y: 2.20, detection_radius_m: 0.50, severity: 2, confidence: 0.98,
-     note: "collapsed slab and rubble between the building and the fire room"}
+     note: "fire in the top-right room"}
+  - {id: P01, type: BLOCKED_PATH, x: 1.70, y: 2.32, detection_radius_m: 0.50, severity: 2, confidence: 0.98,
+     note: "rubble along the south edge of the slab passage (the passage stays open above it)"}
 
 # Where the 5 beacons wait before the mission (the small red/blue cubes, home room beacon bay).
 beacon_stock: {x: 1.05, y: 0.70}
 
-# The route of the arena video: home -> corridor -> building (V01) -> along the slab (P01)
-# -> fire room door (F01) -> bottom-right room (V02) -> home. Arena coordinates; the Writer's
-# guided mode drives it (simulation: demo_fallback:=true; real robot: hw_writer guided:=true).
+# The route of the arena video, through the four elements: home -> entry corridor -> building
+# (V01) -> slab passage (P01) -> fire room (F01) -> end corridor -> end room (V02); then back the
+# same way. Arena coordinates; the Writer's guided mode drives it (default everywhere).
 # Points from index return_from on are the way home.
 video_route:
-  return_from: 18
+  return_from: 15
   points:
     - [0.25, 0.60]   # 0  leave the start bay
-    - [0.55, 0.70]   # 1  line up with the home-room door
-    - [0.55, 1.30]   # 2  corridor ("stairs")
-    - [0.52, 1.62]   # 3  in front of the building door
-    - [0.52, 2.00]   # 4  inside the building
-    - [0.92, 2.00]   # 5  V01
-    - [0.52, 2.00]   # 6
-    - [0.52, 1.55]   # 7  out of the building
-    - [1.70, 1.55]   # 8  under the collapsed slab
-    - [1.70, 2.04]   # 9  P01: slab and rubble
-    - [1.70, 1.50]   # 10
-    - [2.60, 1.50]   # 11 in front of the fire-room door
-    - [2.62, 2.15]   # 12 F01: fire seen from inside the door
-    - [2.60, 1.50]   # 13
-    - [2.48, 0.95]   # 14 in front of the bottom-right room
-    - [2.48, 0.42]   # 15 V02
-    - [2.48, 0.95]   # 16
-    - [1.60, 1.15]   # 17
-    - [0.55, 1.20]   # 18 way home: back to the corridor
-    - [0.55, 0.70]   # 19 through the home-room door
-    - [0.25, 0.45]   # 20
-    - [0.25, 0.25]   # 21 start pose
+    - [0.54, 0.70]   # 1  line up with the home-room door
+    - [0.54, 1.70]   # 2  entry corridor ("stairs")
+    - [0.54, 2.00]   # 3  inside the building
+    - [0.90, 2.00]   # 4  V01
+    - [1.10, 2.00]   # 5
+    - [1.10, 2.45]   # 6  east room
+    - [1.45, 2.46]   # 7  out on the slab
+    - [1.95, 2.45]   # 8  P01: rubble along the slab
+    - [2.25, 2.45]   # 9  through the fire-room door
+    - [2.40, 2.42]   # 10 F01: the fire
+    - [2.56, 1.95]   # 11
+    - [2.56, 1.60]   # 12 fire-room south door
+    - [2.56, 0.70]   # 13 end corridor
+    - [2.56, 0.45]   # 14 V02 in the end room
+    - [2.56, 1.60]   # 15 way home: back up the end corridor
+    - [2.56, 1.95]   # 16
+    - [2.25, 2.45]   # 17
+    - [1.45, 2.46]   # 18 back along the slab
+    - [1.10, 2.45]   # 19
+    - [1.10, 2.00]   # 20
+    - [0.54, 2.00]   # 21
+    - [0.54, 1.70]   # 22 entry corridor
+    - [0.54, 0.70]   # 23
+    - [0.25, 0.45]   # 24
+    - [0.25, 0.25]   # 25 start pose

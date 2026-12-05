@@ -24,7 +24,7 @@ events:
   confidence: 0.92
 - id: P01
   type: BLOCKED_PATH
-  x: 15.6
+  x: 16.56
   y: -11.6
   detection_radius: 1.4
   severity: 2

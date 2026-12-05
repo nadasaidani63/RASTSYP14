@@ -103,17 +103,18 @@ status, plus chain references, a time-to-live and a CRC integrity check.
 
 These are **individual recorded runs of the full demonstration on the arena** (standalone
 simulator: the real command post, gateway, beacon protocol and radio mesh; grid robot motion).
-The Writer drives the arena video route along the roads between the rooms (guided, the default).
+The Writer drives the arena video route through the four elements (home, maze, fire room, end room)
+along their corridors; the middle of the arena is closed off (guided, the default).
 In each one the Writer recorded both victims, the fire and the blocked path, the fire was put
 out, both victims were assisted, and every robot finished back at the entrance.
 
-![Time to objectives complete on the arena: destroyed Writer 169 s, stuck Writer 169 s, returned Writer 179 s](docs/diagrams/results.svg)
+![Time to objectives complete on the arena: destroyed Writer 159 s, stuck Writer 159 s, returned Writer 202 s](docs/diagrams/results.svg)
 
 | Writer outcome | Fire resolved | Victims resolved | Objectives complete | Fleet home | Evidence |
 |---|---:|---:|---:|---:|---|
-| Destroyed | 1 / 1 | 2 / 2 | 169 s | 188 s | [Log](docs/results/arena_destroyed.log) · [snapshot](docs/results/arena_destroyed_state.json) |
-| Stuck; radio remains active | 1 / 1 | 2 / 2 | 169 s | 188 s | [Log](docs/results/arena_stuck.log) · [snapshot](docs/results/arena_stuck_state.json) |
-| Returns home | 1 / 1 | 2 / 2 | 179 s | 198 s | [Log](docs/results/arena_return.log) · [snapshot](docs/results/arena_return_state.json) |
+| Destroyed | 1 / 1 | 2 / 2 | 159 s | 198 s | [Log](docs/results/arena_destroyed.log) · [snapshot](docs/results/arena_destroyed_state.json) |
+| Stuck; radio remains active | 1 / 1 | 2 / 2 | 159 s | 198 s | [Log](docs/results/arena_stuck.log) · [snapshot](docs/results/arena_stuck_state.json) |
+| Returns home | 1 / 1 | 2 / 2 | 202 s | 241 s | [Log](docs/results/arena_return.log) · [snapshot](docs/results/arena_return_state.json) |
 
 Simulated seconds, single runs, not averages ([how they were recorded](docs/results/README.md)).
 The return run on the arena, north up like the arena video:
