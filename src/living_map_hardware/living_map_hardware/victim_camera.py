@@ -1,6 +1,6 @@
-"""Headless victim detector for the Writer (YOLO person detection, no display).
+"""Headless victim detector on the Writer's Raspberry Pi (YOLO person detection, no display).
 
-Reads the Pi camera / USB webcam with OpenCV, runs an Ultralytics YOLO person model
+Reads the Pi Camera (CSI, through libcamera + GStreamer) or a USB webcam with OpenCV, runs an Ultralytics YOLO person model
 (a ``*-pose`` model; on a Pi 4 use ``yolov8n-pose`` exported to NCNN,
 ``yolo export model=yolov8n-pose.pt format=ncnn imgsz=320`` -> model: yolov8n-pose_ncnn_model),
 applies a "3 of the last 5 frames" confirmation, and publishes for the best
@@ -32,7 +32,7 @@ class VictimCamera(Node):
         self.declare_parameter("robot_id", "writer")
         # "0" = USB webcam, "libcamera" = Pi Camera Module (CSI ribbon) through GStreamer,
         # or a video file path for rehearsal.
-        self.declare_parameter("source", "0")
+        self.declare_parameter("source", "libcamera")
         self.declare_parameter("model", "yolov8n-pose.pt")    # copy the .pt next to the workspace beforehand
         self.declare_parameter("width", 640)
         self.declare_parameter("height", 480)

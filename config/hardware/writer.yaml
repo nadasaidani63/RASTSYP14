@@ -1,5 +1,5 @@
 # Writer robot: Raspberry Pi 4 Model B (4 GB or more) + ESP32 "robot_esp32" firmware with ROBOT_IS_WRITER 1.
-# Parts: LD06 LiDAR, HC-SR04, 2 optical encoders, MQ2 gas, DHT22 (temperature also detects fire).
+# Parts: LD06 LiDAR, Pi Camera (victims, YOLO on this Pi), HC-SR04, 2 optical encoders, MQ2 gas, DHT22 (temperature also detects fire).
 serial_hub:
   ros__parameters:
     robot_id: writer
@@ -63,11 +63,11 @@ event_fusion:
 victim_camera:
   ros__parameters:
     robot_id: writer
-    source: "0"                # OPTIONAL camera (not in the parts list): "0" = USB webcam, libcamera = Pi camera. Launch with camera:=false without one
+    source: libcamera          # Pi Camera on the CSI ribbon (needs apt OpenCV with GStreamer, Step 4.3); "0" = USB webcam
     model: yolov8n-pose.pt
     width: 640
     height: 480
-    hfov_deg: 53.0              # Camera Module 3 (66 x 41 deg at 16:9) cropped to 4:3 for 640x480: 53 x 41.
+    hfov_deg: 53.0              # Camera Module 3 (66 x 41 deg at 16:9) cropped to 4:3 for 640x480: 53 x 41. Module v2: 62.2 x 48.8
     vfov_deg: 41.0              # Check: a pole at the image edge -> its angle from the camera axis = hfov/2
     camera_yaw_deg: 0.0
     conf: 0.45

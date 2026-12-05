@@ -33,6 +33,7 @@ SKETCHES = {
     "beacon": ("firmware/beacon/beacon.ino", CONFIG + FRAME + RADIO + MESSAGE + FRAME_TEXT + BEACON, ["LoRa"]),
     "dongle": ("firmware/dongle/dongle.ino", CONFIG + FRAME + RADIO + MESSAGE + DONGLE, ["LoRa"]),
     "radio_check": ("firmware/radio_check/radio_check.ino", CONFIG, ["LoRa"]),
+    "writer_test": ("firmware/writer_test/writer_test.ino", CONFIG + FRAME + RADIO + MESSAGE + FRAME_TEXT + DONGLE, ["LoRa"]),
 }
 
 def main():
