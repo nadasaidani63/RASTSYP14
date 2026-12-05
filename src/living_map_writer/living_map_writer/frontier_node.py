@@ -60,7 +60,7 @@ class FrontierExplorer(Node):
         self.declare_parameter("exploration_budget_s", 0.0)
         self.declare_parameter("empty_ticks_to_complete", 4)
         self.declare_parameter("max_return_attempts", 3)
-        # Map-frame x of the mine entrance; the Writer explores only beyond it.
+        # Map-frame x of the entrance line; the Writer explores only beyond it.
         self.declare_parameter("entrance_x", -1.0)
         # Optional arena floor box (map frame, real demonstration arena); NaN = no box.
         for name in ("arena_min_x", "arena_max_x", "arena_min_y", "arena_max_y"):
@@ -315,7 +315,7 @@ class FrontierExplorer(Node):
                         if zone.distance(x, y) <= self.policy.cfg.zone_radius_m]
             cooling = [zone for zone in covering if zone.cooling(now)]
             if cooling:
-                # A cooling failure zone is not evidence that the mine is mapped.
+                # A cooling failure zone is not evidence that the arena is mapped.
                 self.sortie.wait_for_retry()
                 retry = self.policy.earliest_retry_s(now)
                 key = None if retry is None else round(retry, 1)

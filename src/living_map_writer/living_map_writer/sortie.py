@@ -8,7 +8,7 @@ repeated failed attempts.
 
 ``phase`` remains the coarse lifecycle state used by the supervisor. The
 explicit ``reason_code`` says why exploration ended, so a temporary frontier
-failure is not reported as a fully mapped mine:
+failure is not reported as a fully mapped arena:
 
     EXPLORED               no frontier cells remain at all
     NO_REACHABLE_FRONTIER  frontier cells remain but none is safe/reachable
@@ -22,7 +22,7 @@ from __future__ import annotations
 import math
 
 REASON_TEXT = {
-    "EXPLORED": "no reachable frontier left - mine mapped",
+    "EXPLORED": "no reachable frontier left - arena mapped",
     "NO_REACHABLE_FRONTIER": "frontier cells remain but no safe reachable goal",
     "FRONTIERS_EXHAUSTED": "remaining frontier goals exhausted bounded retries",
     "BUDGET": "sortie budget spent; keeping the reserve to get home",

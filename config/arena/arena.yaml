@@ -8,7 +8,7 @@
 #   - the victim / fire / blocked-path markers              (event_sensor, arena_events:=true)
 #   - the arena drawing docs/figures/arena.png               (python3 tools/arena_map.py)
 #   - the Gazebo world, simulated events, dashboard walls     (python3 tools/arena_world.py:
-#     the simulation builds this same layout at 8:1 for its mine-sized robots)
+#     the simulation builds this same layout at 8:1 for its full-size robots)
 #
 # ARENA COORDINATES: origin = bottom-left corner of the floor (the corner inside the home
 # room), x = along the bottom edge to the right (east), y = up the picture (north), metres.

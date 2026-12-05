@@ -148,7 +148,7 @@ class Simulation:
                                      float(e.get("confidence", 0.95))))
         anchor_file = self.root / "config/gps_anchor.yaml"
         self.anchor = yaml.safe_load(anchor_file.read_text()) if anchor_file.is_file() else dict(DEFAULT_ANCHOR)
-        gateway = (float(self.anchor.get("map_x", -4.0)), float(self.anchor.get("map_y", 0.0)))
+        gateway = (float(self.anchor.get("map_x", 4.4)), float(self.anchor.get("map_y", -5.2)))
         walls = load_walls(self.root / "src/living_map_sim/worlds/arena.sdf")
         self.walls = walls
         self.truth = G.ground_truth(walls, BOUNDS)
@@ -873,7 +873,7 @@ class ExecutorBrain:
             r.return_failed = True
             return
         r.path = path[1:] or [r.home]
-        self.phase, self.homing = "RETURNING", "returning to the entrance to clear the tunnels"
+        self.phase, self.homing = "RETURNING", "returning to the entrance to clear the corridors"
 
     def step(self, dt: float) -> None:
         sim, r = self.sim, self.robot

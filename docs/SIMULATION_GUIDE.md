@@ -162,9 +162,9 @@ is normally **PAUSED** and the two rescue robots are **READY**.
 1. Open the command post and select the Writer outcome: **Destroyed**,
    **Stuck** or **Returns**.
 2. Click **Run full demo**.
-3. Observe the Writer explore and build the map. In the current default layout,
-   the automatic destroyed/stuck sequence waits for **both victims, both gas
-   hazards and the fire** before injecting the chosen outcome.
+3. Observe the Writer drive the arena route (home, corridor, maze, slab, fire room,
+   corridor, end room) and build the map. The automatic destroyed/stuck sequence
+   waits for **both victims and the fire** before injecting the chosen outcome.
 4. Observe the preserved beacon memories reach the command post after the
    Writer's sortie ends.
 5. The fire robot receives its brief, extinguishes the fire, marks its beacon
@@ -175,11 +175,12 @@ is normally **PAUSED** and the two rescue robots are **READY**.
    **back at the entrance**. Objective completion can appear before its return
    journey finishes.
 
-Gas hazards remain active and are avoided; the fleet has no gas neutralization
-robot. The blocked path is another event that can be recorded during exploration.
+The blocked path (rubble along the slab) is avoided, never resolved. The arena has
+no gas hazard; a gas reading from the real MQ2 would also be avoided (no gas
+neutralization robot).
 
 The supplied default event positions are in `config/events.yaml`. Use the
-harness to move victims, gases or the fire and restart with matching sensor
+harness to move the victims or the fire and restart with matching sensor
 positions and Gazebo visuals. Keep **Autonomous** navigation and **Normal**
 speed for the initial evaluation.
 

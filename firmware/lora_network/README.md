@@ -12,7 +12,7 @@ robots and the gateway exchange the 33-byte beacon messages over LoRa.
 ## 1. Where this firmware sits in LivingMap
 
 ```
-   INSIDE THE MINE (no GPS, no internet)                               OUTSIDE
+   INSIDE THE BUILDING (no GPS, no internet)                               OUTSIDE
  +-------------------------------------------------------+   +----------------------------+
  |  Writer robot                                         |   |  Gateway                   |
  |  [Raspberry Pi]--UART--[robot ESP32] ~~ WRITE ~~> B2  |   |  [DONGLE]--USB--[Pi]       |

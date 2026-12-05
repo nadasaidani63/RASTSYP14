@@ -2,7 +2,7 @@
 
 ![LivingMap architecture](diagrams/architecture.svg)
 
-The system is split by the **radio boundary**. Inside the mine there is no GPS and no network,
+The system is split by the **radio boundary**. Inside the building there is no GPS and no network,
 only short-range radio. Outside, the Outside Network Area connects to the world. Nothing
 crosses the boundary except through the gateway, and nothing inside reaches the gateway
 except over the radio.
@@ -11,14 +11,14 @@ except over the radio.
 
 | Component | Where | Responsibility | Package |
 |---|---|---|---|
-| **Writer robot** | Inside | Explores autonomously (LiDAR, SLAM Toolbox, frontier exploration, Nav2), senses events, decides where to drop beacons, reports its state and battery. Detects when it is stuck; turns back when its battery reaches the reserve needed to get home, or when the mine is mapped. | `living_map_writer`, `living_map_events` |
+| **Writer robot** | Inside | Explores autonomously (LiDAR, SLAM Toolbox, frontier exploration, Nav2), senses events, decides where to drop beacons, reports its state and battery. Detects when it is stuck; turns back when its battery reaches the reserve needed to get home, or when its route (or the arena) is done. | `living_map_writer`, `living_map_events` |
 | **Beacon field** | Inside | Stores each memory in a 33-byte frame, persists it independently of the Writer, advertises it every 3 s, relays neighbours' frames, and accepts one kind of update from robots: "this event is resolved". | `living_map_beacons` |
-| **Radio mesh** | Inside | Models the channel: free-space-like decay plus 8 dB per rock wall. Floods beacon frames hop by hop; routes robot telemetry along the most reliable path; drops what has no route. | `living_map_radio` |
+| **Radio mesh** | Inside | Models the channel: free-space-like decay plus 8 dB per wall. Floods beacon frames hop by hop; routes robot telemetry along the most reliable path; drops what has no route. | `living_map_radio` |
 | **Executors** | Inside | Two Executor robots running the same software with their own identity: the **Executor** (rescue robot: reaches and assists victims) and the **fire robot** (a second Executor: extinguishes fires). Each waits at the entrance, receives one brief, follows the beacons to its targets, acts on arrival and writes the result back into the beacon. | `living_map_executor` |
 | **Outside Network Area** (gateway) | Boundary | The only bridge, with four roles. **RECEIVE**: validates frames (CRC, duplicates, sequence) and keeps the Writer's uploaded map. **TRANSLATE**: converts map positions and bearings to GPS and compass. **CARRY**: sends the latest state over the long-distance link and keeps it through outages. **BRIEF**: validates each mission and delivers one brief to the right robot at the entrance. | `living_map_gateway` |
 | **Satellite / wireless link** | Outside | Duplex link to the distant command post: 600 ms latency, jitter, 2 % loss, 32 KB/s bandwidth cap, outages (commands sent during an outage are delivered on recovery). | `living_map_link_sim` |
 | **Command Post** | Outside | Read-only live map. Decides **who** goes (a ready robot whose capability matches the event) and **what** the targets are, in priority order. Never sends a route. | `living_map_command_post`, `living_map_dashboard` |
-| **Simulation harness** | Outside the system | A separate page (`/harness`) for scenario setup and fault injection: destroy or immobilise the Writer, destroy a beacon, cut the satellite link. These are simulated physical events, not messages of the system. For convenience the gateway node executes them (it holds the simulator controls `writer/fail`, `writer/set_stuck` and `radio/disable_beacon`), but they are not system traffic: in a real mine they would be a rock fall or a flat battery, and they bypass the radio on purpose. The Writer's start / pause command, by contrast, is a real radio command and is refused when the mesh cannot reach the Writer. | `living_map_command_post`, `living_map_gateway` |
+| **Simulation harness** | Outside the system | A separate page (`/harness`) for scenario setup and fault injection: destroy or immobilise the Writer, destroy a beacon, cut the satellite link. These are simulated physical events, not messages of the system. For convenience the gateway node executes them (it holds the simulator controls `writer/fail`, `writer/set_stuck` and `radio/disable_beacon`), but they are not system traffic: in a real building they would be a collapse or a flat battery, and they bypass the radio on purpose. The Writer's start / pause command, by contrast, is a real radio command and is refused when the mesh cannot reach the Writer. | `living_map_command_post`, `living_map_gateway` |
 
 ## Design rules
 
@@ -70,7 +70,7 @@ toward the event position.
   advertises it. A target it cannot reach is reported and skipped; the mission fails only if no
   target was reached. MISSION_COMPLETE can therefore represent partial target success,
   and write-back timeouts must be checked separately.
-- **Clear the tunnels.** After its last target, every Executor attempts to drive back to the entrance and
+- **Clear the corridors.** After its last target, every Executor attempts to drive back to the entrance and
   stop there, reducing the chance of blocking another robot. Return completion is
   reported separately from objective completion. Its parking spot lies at the edge of the
   Writer's map, so if the spot itself is unknown it parks at the nearest mapped free place.
@@ -87,7 +87,7 @@ a dispatch policy, not a safety guarantee.
 |---|---|
 | Gazebo publishes the clock ~830 times a second; every simulation-time node decoded every message | A C++ node forwards the clock at 100 Hz; radio, gateway and beacons use wall-clock time. Python node CPU dropped by about two thirds. |
 | Under load, a Nav2 lifecycle reply can be lost and a robot's navigation never activates | A bringup guard detects a stalled stack and completes its activation |
-| SLAM loop closure shifted the map 1.15 m, misplacing earlier beacons | Loop closing disabled (odometry is accurate); measured drift after a full run: 4 cm |
+| SLAM loop closure can shift the map and misplace earlier beacons | Loop closing disabled (odometry is accurate); beacons are stored in the map frame at drop time |
 | Leftover processes from earlier runs interfered with the next launch | Reset stops every launch's whole process tree and waits for Gazebo to exit |
 | Gazebo occasionally froze at start-up (no clock, no robots) | A start-up guard restarts Gazebo if no clock arrives within 40 s; tested by freezing it on purpose: robots ready 49 s after launch |
 | Waypoint goals forced robots to face east, so they stopped and spun at every beacon, often next to a wall | Each waypoint is oriented along the direction of travel |

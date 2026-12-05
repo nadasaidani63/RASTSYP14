@@ -1,4 +1,4 @@
-# Gateway laptop at the mine entrance: LoRa dongle (with the GY-NEO6MV2 GPS) on USB + uplink to the command post.
+# Gateway laptop at the building entrance: LoRa dongle (with the GY-NEO6MV2 GPS) on USB + uplink to the command post.
 serial_hub:
   ros__parameters:
     robot_id: gateway

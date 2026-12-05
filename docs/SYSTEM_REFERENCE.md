@@ -82,7 +82,7 @@ Dashboard button --> POST /api/estop {engaged: true}       (answers 202 "sent", 
 **Why there are two paths.** A zero `Twist` alone is overridden by the Nav2 controller on its
 next cycle and leaves the goal active. The latched path needs a link round trip and only reaches
 robots in radio range. Together, the robot stops at once and drops its goal as soon as it hears the
-latched stop. On the prototype the fast path is the entrance Wi-Fi. Deeper in the mine the stop
+latched stop. On the prototype the fast path is the entrance Wi-Fi. Deeper in the building the stop
 arrives with the next gateway heartbeat (within 5 s). Release is an explicit, confirmed operator
 action.
 
@@ -167,7 +167,7 @@ All nodes except the Gazebo bridges run in the `/living_map` namespace.
 | Decision | Reason |
 |---|---|
 | **Memories live in the beacons, not in the Writer** | Losing the Writer must not lose the mission's knowledge |
-| **Nothing crosses the radio boundary except through the gateway** | A real mine has no other path; the simulation enforces the same rule so its results mean something |
+| **Nothing crosses the radio boundary except through the gateway** | A real collapsed building has no other path; the simulation enforces the same rule so its results mean something |
 | **The command post chooses who and what, never the route** | The Executor knows its local situation best; the command post only has delayed snapshots |
 | **E-STOP uses two paths** | Speed (zero velocity at once) and reliability (latched stop that cancels goals); see above |
 | **Operations mode hides simulation controls** | On the real system an operator must not be able to "destroy" a robot from the dashboard |
@@ -176,4 +176,4 @@ All nodes except the Gazebo bridges run in the `/living_map` namespace.
 | **Robot telemetry and E-STOP travel as beacon frames with reserved IDs** | The beacons relay them with no firmware change |
 | **Hardware parameters are generated from one file** (`platform.yaml`) | The simulation parameters stay untouched; one measured footprint and speed set feeds Nav2 and SLAM |
 | **Planner fallback only on NO_VALID_PATH** | Dijkstra recovers some A* extraction failures without weakening any safety check ([Writer validation](writer_validation.md)) |
-| **SLAM grid-extent fix is opt-in** | It patches an upstream dependency; it is validated in simulation but not enabled by default ([Writer validation](writer_validation.md)) |
+| **SLAM grid-extent fix is opt-in** | It patches an upstream dependency; it is validated by a native test but not enabled by default ([Writer validation](writer_validation.md)) |

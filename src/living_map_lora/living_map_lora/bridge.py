@@ -21,7 +21,7 @@ role=gateway
   robots heard recently                -> radio/topology (E-STOP reach list)
   every heartbeat_period_s             -> heartbeat ADVERT (E-STOP and recall flags)
 
-Everything inside the mine therefore travels by LoRa, the same radio boundary as in
+Everything inside the building therefore travels by LoRa, the same radio boundary as in
 simulation. Only the briefing (MissionBrief + BeaconSeedBatch with the map) and the
 Writer's map upload use the entrance Wi-Fi.
 """
@@ -372,7 +372,7 @@ class LoraBridge(Node):
         engaged = bool(data.get("engaged"))
         if engaged != self.gateway_estop:
             self.gateway_estop = engaged
-            self.send_heartbeat()   # tell the mine at once, not at the next period
+            self.send_heartbeat()   # tell the robots inside at once, not at the next period
 
     def on_recall(self, msg: Bool) -> None:
         self.gateway_recall = bool(msg.data)

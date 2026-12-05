@@ -5,7 +5,7 @@ per Writer outcome. They were made on 5 December 2026 with `python3 tools/record
 the project's real command post, gateway translation, beacon protocol and radio mesh, against the
 **standalone simulator** (grid robot motion with ideal localisation, no ROS, Gazebo or Nav2). The Writer drives
 the arena video route (guided, the default); `--navigation autonomous` explores by frontiers instead. The
-arena is simulated at 8:1 (24 m × 24 m) because the simulated robots are mine-sized.
+arena is simulated at 8:1 (24 m × 24 m) because the simulated robots are full-size.
 
 | Evidence | Writer outcome | Objectives complete | Fleet back at the entrance | Events resolved |
 |---|---|---:|---:|---:|

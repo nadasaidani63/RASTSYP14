@@ -1,6 +1,6 @@
 # Documentation guide
 
-LivingMap answers the TSYP14 **mines & tunnels** scenario. It works both as a full ROS 2
+LivingMap answers the TSYP14 **fire / hazardous building** scenario, on a 3 m × 3 m demonstration arena. It works both as a full ROS 2
 simulation and as a physical prototype with two robots, LoRa beacons, a gateway and a
 command post. These documents follow a piece of information from the moment it is created
 underground to the moment the next robot uses it.
@@ -39,7 +39,7 @@ underground to the moment the next robot uses it.
 |---|---|
 | [Recorded evidence](results/README.md) | Simulation logs and gateway snapshots, with the limits of each recording |
 | [Test report](TEST_REPORT.md) | The automated test suite: what it covers and what it does not |
-| [Writer validation](writer_validation.md) | Measured Writer reliability, navigation and mapping results, with their limits |
+| [Writer validation](writer_validation.md) | Writer reliability, navigation and mapping changes, how each is checked, and their limits |
 | [Requirements check](REQUIREMENTS_CHECK.md) | Each command-and-control requirement, where it is implemented, status |
 | [Failure analysis](failure_analysis.md) | Failure cases: detection, response, residual risk |
 | [Limitations](LIMITATIONS.md) | Scope boundaries and known limits |

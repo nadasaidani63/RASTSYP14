@@ -26,7 +26,7 @@ reached.
 - **Event beacons** (`STANDOFF` role) point at the event: *"FIRE · 2.5 m WSW"*. The hazard is
   described from a standoff instead of placing the beacon on the hazard. Recorded values from run 1: victim 2.0 m ENE, gas
   3.0 m N, fire 2.5 m WSW.
-- **Chain beacons** point at the next beacon deeper in the mine. When a new beacon is dropped,
+- **Chain beacons** point at the next beacon deeper in the building. When a new beacon is dropped,
   its predecessor hears it and records `next`, bearing and range under a new sequence number.
 
 Following `previous` leads to the entrance; following `next` leads deeper in.
@@ -72,7 +72,7 @@ its place.
 
 Junctions are found by sampling a 1.6 m ring in the occupancy grid: runs of free or unknown
 cells at least 0.7 m wide, separated by walls, are openings. A corridor has 2, a T-junction 3,
-open ground 0. Navigation beacons are only dropped inside the mine (past the entrance line).
+open ground 0. Navigation beacons are only dropped inside the building (past the entrance line).
 
 ## 3. How the Writer drops a beacon
 
@@ -120,9 +120,9 @@ post never sends a robot to an event that is already resolved.
 ![Radio delivery probability](diagrams/radio_model.svg)
 
 - **Link model.** Delivery probability is 98 % up to 12 m, falls to 60 % at 18 m and 10 % at
-  22 m, then zero. Each rock wall between two radios adds **8 dB**, applied as an equivalent
+  22 m, then zero. Each wall between two radios adds **8 dB**, applied as an equivalent
   longer free-space distance: one wall cuts the range about 2.5×, two walls about 6×. Walls
-  come from the simulated world's geometry, as real rock would.
+  come from the simulated world's geometry, as real walls would.
 - **Flooding.** Every beacon advertises every 3 s. A beacon that hears a frame for the first
   time in a round re-transmits it once, so a memory reaches the gateway by any available path.
   In the recorded arena runs, memories from the fire room and the building arrived in 2–4 hops.

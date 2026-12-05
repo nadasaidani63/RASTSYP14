@@ -13,7 +13,7 @@ class DemoError(ValueError):
     pass
 
 
-# The automatic demo waits for VICTIM, GAS_HAZARD and FIRE before ending the
+# The automatic demo waits for the victims, the fire (and any gas hazards of the site) before ending the
 # Writer's sortie. A manual brief only needs a victim memory; the Executor
 # avoids every hazard it inherits by its own policy.
 REQUIRED_EVENT_TYPES = {1, 4}   # victims and fire; gas only where the site has some (min_gas_hazards)
@@ -31,7 +31,7 @@ OUTCOMES = {
 }
 # Writer states in which it can no longer carry the mission itself.
 HANDOVER_STATES = {"FAILED", "STUCK", "HOME"}
-# Longest wait for the fire robot to clear the tunnels before the rescue robot goes in.
+# Longest wait for the fire robot to clear the corridors before the rescue robot goes in.
 SECURE_TIMEOUT_S = 600
 
 # The fleet the command post can send. It decides WHO goes and WHAT the target
@@ -441,7 +441,7 @@ class DemoController:
                     elif action == "dispatch":
                         if self.dispatch_queue:
                             # Secure the scene first: the next robot goes in once the
-                            # fire robot is done and back out of the tunnels.
+                            # fire robot is done and back out of the corridors.
                             self._transition("SECURING", "FireBot briefed; the RescueBot goes in once the fire "
                                                          "is out and the FireBot is back at the entrance", 600)
                             self.securing_since = None

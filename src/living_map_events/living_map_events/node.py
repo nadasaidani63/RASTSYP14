@@ -22,7 +22,7 @@ EVENT_TYPES = {"VICTIM": 1, "GAS_HAZARD": 2, "BLOCKED_PATH": 3, "FIRE": 4}
 
 
 class EventSensor(Node):
-    """Deterministic Phase-1 event sensor operating in the Writer SLAM map frame."""
+    """Deterministic event sensor (arena event zones) operating in the Writer SLAM map frame."""
 
     def __init__(self) -> None:
         super().__init__("event_sensor", namespace="/living_map")

@@ -9,7 +9,7 @@ from typing import Iterable, Sequence
 Wall = tuple[float, float, float, float]
 
 # Log-distance path-loss exponent used to convert wall loss into an equivalent
-# extra free-space distance (2.0 = free space; mine drifts behave close to it).
+# extra free-space distance (2.0 = free space; corridors behave close to it).
 PATH_LOSS_EXPONENT = 2.0
 DEFAULT_WALL_LOSS_DB = 8.0
 
@@ -80,7 +80,7 @@ class RFModel:
 
     Each wall adds ``wall_loss_db`` of attenuation, which this model expresses
     as an equivalent longer free-space distance on the validated
-    distance curve. Rock between two radios therefore shortens range sharply,
+    distance curve. A wall between two radios therefore shortens range sharply,
     which is what makes beacon-to-beacon relaying necessary underground.
     """
 

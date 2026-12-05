@@ -119,7 +119,7 @@ def test_expired_victim_memory_cannot_enable_dispatch():
 
 def test_manual_dispatch_needs_only_victim_and_names_who_and_what():
     state, sent, now, demo = setup_demo()
-    discoveries(state, (1, 4))  # Writer failed before reaching the gas chamber.
+    discoveries(state, (1, 4))  # Writer failed before reaching every event.
     snapshot = state.snapshot()
     snapshot["robots"]["writer"]["state"] = "FAILED"
     state.replace(snapshot)
@@ -283,7 +283,7 @@ def test_command_post_sends_the_right_robot_to_each_event():
     assert demo.phase == "SECURING" and len(sent) == 1
     fire_robot(state, "MISSION_COMPLETE", "B014 now advertises RESOLVED; returning to the entrance")
     demo.tick()
-    assert len(sent) == 1  # fire out, but the fire robot is still in the tunnels
+    assert len(sent) == 1  # fire out, but the fire robot is still in the corridors
     fire_robot(state, "MISSION_COMPLETE", "B014 now advertises RESOLVED; back at the entrance")
     demo.tick()
     assert (sent[-1]["robot_id"], sent[-1]["target_beacon_ids"]) == ("executor", [11, 21])
@@ -313,7 +313,7 @@ def _fire_out_and_returning():
 
 def test_rescue_robot_waits_while_the_fire_robot_is_still_driving_home():
     # A loaded machine runs the simulation slower than real time: minutes of wall clock
-    # must not send the rescue robot into tunnels the fire robot is still driving through.
+    # must not send the rescue robot into corridors the fire robot is still driving through.
     state, sent, now, demo = _fire_out_and_returning()
     now[0] += 300
     demo.tick()
@@ -397,7 +397,7 @@ def test_scripted_demo_waits_for_both_victims():
 
 
 def test_writer_destroyed_out_of_radio_reach_still_hands_over():
-    # Destroyed deep in the mine, its last FAILED transmission never got out: the command
+    # Destroyed deep in the building, its last FAILED transmission never got out: the command
     # post only sees it fall silent, still reporting its last state.
     state, sent, now, demo = fleet_demo()
     discoveries(state)
@@ -415,7 +415,7 @@ def test_writer_destroyed_out_of_radio_reach_still_hands_over():
 
 
 def test_silent_exploring_writer_is_not_treated_as_lost():
-    # Behind a rock wall an exploring Writer can be silent for a while: no hand-over.
+    # Behind a wall an exploring Writer can be silent for a while: no hand-over.
     state, sent, now, demo = fleet_demo()
     discoveries(state)
     snapshot = state.snapshot()

@@ -48,7 +48,7 @@ duration and writes `RESOLVED` to the beacon.
 
 ### Single gateway
 
-There is exactly one gateway at the mine entrance. The architecture supports
+There is exactly one gateway at the building entrance. The architecture supports
 multiple gateways in principle, but only one is implemented and tested.
 
 ### RF model (simulation)
@@ -67,9 +67,9 @@ link is a TCP connection (`living_map_uplink`) with the same store-and-forward b
 
 ### LoRa capacity
 
-On the prototype, everything inside the mine shares one 433 MHz LoRa channel (SF7): memories,
+On the prototype, everything inside the arena shares one 433 MHz LoRa channel (SF7): memories,
 writes, write-backs, robot telemetry (every 5 s) and the gateway heartbeat. That suits five
-beacons and two robots in a demonstration arena. A large mine with many beacons would need a
+beacons and two robots in a demonstration arena. A large building with many beacons would need a
 longer advertising period or several channels.
 
 ## Fleet limitations
@@ -107,7 +107,7 @@ return cycle (though the fleet state machine handles this).
 
 The E-STOP sends zero velocity directly on each robot's `cmd_vel` (fast path)
 and a latched stop over the satellite link to the gateway, which broadcasts
-`/robot_estop` on the mine radio. Robots that hear the broadcast cancel their
+`/robot_estop` on the inside radio. Robots that hear the broadcast cancel their
 Nav2 goals, hold zero velocity and report `E_STOPPED`. Consequences:
 
 - The **fast path does not cancel goals**. A robot that never hears
@@ -115,7 +115,7 @@ Nav2 goals, hold zero velocity and report `E_STOPPED`. Consequences:
   engaged, competing with its Nav2 controller), and can resume its previous
   goal on release. The banner and the release confirmation name such robots.
 - Physically the fast path is the entrance Wi-Fi: it only reaches robots in its
-  coverage. In simulation it reaches all. Deeper in the mine the stop travels in
+  coverage. In simulation it reaches all. Deeper in the building the stop travels in
   the gateway heartbeat over LoRa and arrives within 5 s.
 - A robot **out of radio reach does not hear the latched stop**.
 - During a **satellite-link outage** the latched stop is queued and retried every
@@ -125,7 +125,7 @@ Nav2 goals, hold zero velocity and report `E_STOPPED`. Consequences:
   hardware interlock, and the simulated robots rely on software to stop.
 - After release, a halted Executor stays where it is with `MISSION_FAILED`.
   The gateway only briefs robots at the entrance, so a robot halted deep in the
-  mine cannot currently be recalled from the dashboard; restart the run.
+  building cannot currently be recalled from the dashboard; restart the run.
 - The 50 ms target of the fast path has not been measured on ROS; the
   command-post logic, gateway decision and standalone simulator are tested.
   The acceptance checklist measures the stop time on the prototype.
@@ -212,5 +212,5 @@ checks on the robot side, not a protocol change.
 ### Recall of halted Executors
 
 A "return to entrance" command for Executors (relayed over the mesh like the
-Writer's recall) would let an operator recover a robot halted deep in the mine
+Writer's recall) would let an operator recover a robot halted deep in the building
 after an E-STOP without restarting the run.

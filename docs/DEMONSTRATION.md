@@ -191,7 +191,7 @@ PYTHONPATH=src/living_map_command_post python3 -m living_map_command_post.web \
 1. **Memory belongs to the environment**: Beacons persist independently of the
    Writer. Even if the Writer is destroyed, the map and memories survive.
 
-2. **Communication boundary is explicit**: Nothing crosses the mine boundary
+2. **Communication boundary is explicit**: Nothing crosses the building boundary
    except through the gateway. The link sim models real-world latency and
    outages.
 

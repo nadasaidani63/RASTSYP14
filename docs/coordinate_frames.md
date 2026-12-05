@@ -11,7 +11,7 @@ coordinates become real-world latitude and longitude.
 | Frame | Who uses it | Origin |
 |---|---|---|
 | `writer/odom`, `executor/odom` | each robot, privately | where that robot started |
-| **`map`** (shared) | SLAM, beacons, radio, Executor planning | the Writer's start point at the mine entrance |
+| **`map`** (shared) | SLAM, beacons, radio, Executor planning | the Writer's start point at the arena entrance |
 | gateway ENU | Outside Network Area | the gateway antenna; axes East / North / Up |
 | WGS84 | command post, rescuers | latitude / longitude |
 
@@ -29,8 +29,8 @@ map (x, y)  →  subtract gateway position (−1.5, 0)
 ```
 
 The anchor (gateway latitude, longitude and heading) lives in `config/gps_anchor.yaml`. It is
-measured once, outside, where GPS works. The conversion uses a local tangent-plane approximation for the tens of metres of
-the mine. Its numeric precision does not establish real GPS accuracy: anchor
+measured once, outside, where GPS works. The conversion uses a local tangent-plane approximation for the few metres of
+the arena. Its numeric precision does not establish real GPS accuracy: anchor
 measurement, map drift and heading error determine field accuracy.
 
 Bearings are translated too: a map bearing *b* becomes compass bearing `90° − (18° + b)`,

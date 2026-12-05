@@ -1,4 +1,4 @@
-"""Command post laptop (outside, far from the mine).
+"""Command post laptop (outside, away from the building).
 
     export ROS_DOMAIN_ID=43            # its OWN domain: only the TCP uplink joins the two sides
     ros2 launch living_map_bringup hw_command_post.launch.py

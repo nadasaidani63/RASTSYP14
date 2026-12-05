@@ -42,7 +42,7 @@ class BeaconManager(Node):
         self.declare_parameter("standoff_min_m", 0.3)
         # An event seen next to an existing navigation beacon is written into it.
         self.declare_parameter("reuse_radius_m", 1.0)
-        # Map-frame x of the mine entrance: behind it the gateway already covers.
+        # Map-frame x of the entrance line: behind it the gateway already covers.
         self.declare_parameter("entrance_x", -1.0)
         # Physical beacons: a new memory is a real drop (dispenser + LoRa WRITE,
         # handled by living_map_lora on "writer/beacon_job"); the beacons themselves
@@ -352,7 +352,7 @@ class BeaconManager(Node):
         self.writer_pose = (status.pose.pose.position.x, status.pose.pose.position.y)
         if status.state == "FAILED":
             self.writer_failed = True
-        # Only a moving, exploring Writer inside the mine drops navigation beacons.
+        # Only a moving, exploring Writer inside the building drops navigation beacons.
         if status.state not in {"ONLINE", "RETURNING"}:
             return
         if self.writer_pose[0] < float(self.get_parameter("entrance_x").value):
