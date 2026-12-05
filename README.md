@@ -110,14 +110,13 @@ In each one the system resolved one fire and two victim memories.
 | Returns home | 1 / 1 | 2 / 2 | 317 s | [Log](docs/results/run_return.log) · [snapshot](docs/results/run_return_state.json) |
 
 These timings stop when the objectives are complete, **before the return journeys finish**. They are
-single runs, not averages or reliability estimates. The figure below comes from the **Gazebo
-simulation** (the simulated mine, with its separate fire robot), not from the arena: the
-5 October spacious-layout [snapshot](docs/results/run_spacious_state.json) records all three
-resolved events, with both Executor robots back at the entrance:
+single runs, not averages or reliability estimates. The figure below shows a recorded Gazebo run on the 5 October spacious layout. Its
+[snapshot](docs/results/run_spacious_state.json) records all three resolved events, with the
+Executor and Firebot back at the entrance.
 
 ![Recorded Gazebo simulation mission separated into Writer memory, fire response and victim rescue, using the 5 October snapshot](docs/diagrams/mission_maps.svg)
 
-**Automated tests:** 428 pass and 11 are skipped when ROS is absent. They cover:
+**Automated tests.** GitHub Actions runs the [ROS 2 Jazzy and standalone Python checks](https://github.com/nadasaidani63/RASTSYP14/actions). The test suites cover:
 
 - **Protocol and memory:** encoding, aging, placement and persistence.
 - **Radio and links:** the RF mesh, the LoRa link and the uplink.
@@ -144,7 +143,7 @@ Follow [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md) step by step
 ### Simulation
 
 The [Gazebo mine world](src/living_map_sim/worlds/mine.sdf) uses a
-30 m × 20 m floor with walls that form corridors and branches. The Writer
+30 m × 20 m floor in `living_map_mine`, with walls that form corridors and branches. The Writer
 starts at the western entrance, where the Executor, Firebot and gateway
 are also positioned.
 
