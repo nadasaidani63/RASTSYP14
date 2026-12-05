@@ -157,7 +157,7 @@
 
 | Feature | Description |
 |---|---|
-| Gazebo mine world | mine.sdf with corridors, walls, event zones |
+| Gazebo arena world | arena.sdf, generated from config/arena/arena.yaml (the arena at 8:1): rooms, slab, event zones |
 | Writer model | X2 chassis with LiDAR, differential drive |
 | Executor model | Custom model with LiDAR, skid-steer drive |
 | Firebot model | Custom model with extinguishing apparatus |

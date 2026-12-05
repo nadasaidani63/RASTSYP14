@@ -1,6 +1,6 @@
 # LivingMap — simulation guide (installation and demo run)
 
-This guide prepares a fresh computer and runs the complete mine simulation
+This guide prepares a fresh computer and runs the complete simulation on the demonstration arena
 (for the physical prototype, see [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md)):
 Writer exploration, SLAM, beacon memories, fire suppression and victim assistance.
 Run the commands in **Bash**. Examples use `~/RASTSYP14`; change that path if you
@@ -127,7 +127,7 @@ mkdir -p runtime
 ./scripts/run_demo.sh 2>&1 | tee runtime/demo.log
 ```
 
-Keep this terminal open. The command launches the mine, all three robots,
+Keep this terminal open. The command launches the arena world, all three robots,
 SLAM Toolbox, the three Nav2 stacks, the beacon mesh, gateway, simulated
 long distance link and browser application.
 

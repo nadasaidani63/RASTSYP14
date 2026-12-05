@@ -179,6 +179,12 @@ def arena_events_file() -> str | None:
     return write_generated("arena_events", arena_layout.events_in_map(a))
 
 
+def route_params(scale: str = "real") -> dict:
+    """The arena video route (config/arena/routes.yaml) as demo_fallback parameters."""
+    data = load_yaml(config_path("arena", "routes.yaml"))
+    return {"waypoints": [float(v) for point in data[scale] for v in point], "return_from": int(data["return_from"])}
+
+
 def executor_start() -> dict:
     """Executor waiting pose in the map frame: from the arena, else the old default."""
     a = arena()

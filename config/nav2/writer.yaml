@@ -173,7 +173,12 @@
 
 "/writer/frontier_explorer":
   ros__parameters:
-    entrance_x: -1.0
+    # Arena (config/arena/arena.yaml) at 8:1: entrance line and floor box in the map frame.
+    entrance_x: -1.2
+    arena_min_x: -2.0
+    arena_max_x: 22.0
+    arena_min_y: -22.0
+    arena_max_y: 2.0
     footprint: "[[0.35, 0.32], [0.35, -0.32], [-0.35, -0.32], [-0.35, 0.32]]"
     footprint_padding: 0.01
     goal_tolerance_xy: 0.25
@@ -206,4 +211,8 @@
 
 "/writer/entrance_boundary":
   ros__parameters:
-    entrance_x: -1.0
+    entrance_x: -1.2
+    arena_min_x: -2.0
+    arena_max_x: 22.0
+    arena_min_y: -22.0
+    arena_max_y: 2.0

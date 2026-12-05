@@ -1,4 +1,4 @@
-"""Deterministic recovery controller for the Phase-1 judge demonstration.
+"""Guided route for the demonstration: the Writer drives the arena video route.
 
 The normal launch uses frontier exploration and Nav2. This explicitly labelled
 fallback uses odometry-guided waypoints so it can reveal an initially unknown
@@ -32,17 +32,22 @@ class DemoFallback(Node):
         self.declare_parameter("max_angular_vel", 0.8)
         self.max_linear = float(self.get_parameter("max_linear_vel").value)
         self.max_angular = float(self.get_parameter("max_angular_vel").value)
-        # Safe centre-line route checked against mine.sdf. It enters the gas
-        # chamber through the intentional opening, then returns to V01 in the open entry corridor.
-        self.waypoints = [
-            (1.8, -1.8), (6.0, -1.8), (10.0, -1.8),
-            (15.4, -1.8), (15.4, 0.0), (14.5, 3.1),
-            (15.4, 0.0), (15.4, -1.8), (13.0, -2.0),
-            (13.0, -3.8), (6.0, -2.2),
-        ]
-        # The route then returns to the entrance, mirroring the explorer's best case.
-        self.return_from = len(self.waypoints)
-        self.waypoints += [(1.8, -1.8), (0.0, 0.0)]
+        # Simulation defaults; the 3 m arena uses a few centimetres and a minimum speed
+        # above the motors' dead band (hw_writer.launch.py guided:=true).
+        self.declare_parameter("reach_tolerance_m", 0.35)
+        self.declare_parameter("min_linear_vel", 0.0)
+        self.reach = float(self.get_parameter("reach_tolerance_m").value)
+        self.min_linear = float(self.get_parameter("min_linear_vel").value)
+        # The arena video route (config/arena/routes.yaml, generated from config/arena/arena.yaml
+        # and checked against its walls by tests/test_arena.py), as a flat [x0, y0, x1, y1, ...]
+        # list in the Writer's map frame. Points from return_from on are the way home.
+        self.declare_parameter("waypoints", [0.0, 0.0])
+        self.declare_parameter("return_from", 0)
+        flat = [float(v) for v in self.get_parameter("waypoints").value]
+        if len(flat) < 2 or len(flat) % 2:
+            raise ValueError("waypoints must be a flat list of x, y pairs")
+        self.waypoints = list(zip(flat[0::2], flat[1::2]))
+        self.return_from = min(int(self.get_parameter("return_from").value), len(self.waypoints))
         self.stuck = False
         self.cmd_pub = self.create_publisher(Twist, "/writer/cmd_vel", 10)
         self.create_subscription(Odometry, "/writer/odom", self.on_odom, 20)
@@ -104,7 +109,7 @@ class DemoFallback(Node):
         goal_x, goal_y = self.waypoints[self.index]
         dx, dy = goal_x - x, goal_y - y
         distance = math.hypot(dx, dy)
-        if distance < 0.35:
+        if distance < self.reach:
             self.index += 1
             self.cmd_pub.publish(Twist())
             self.get_logger().info(
@@ -116,7 +121,7 @@ class DemoFallback(Node):
         command = Twist()
         command.angular.z = max(-self.max_angular, min(self.max_angular, 1.8 * heading_error))
         if abs(heading_error) < 0.45:
-            command.linear.x = min(self.max_linear, 0.30 * distance)
+            command.linear.x = min(self.max_linear, max(self.min_linear, 0.30 * distance))
         self.cmd_pub.publish(command)
 
 

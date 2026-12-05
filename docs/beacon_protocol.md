@@ -125,13 +125,12 @@ post never sends a robot to an event that is already resolved.
   come from the simulated world's geometry, as real rock would.
 - **Flooding.** Every beacon advertises every 3 s. A beacon that hears a frame for the first
   time in a round re-transmits it once, so a memory reaches the gateway by any available path.
-  In the real runs, memories from behind rock walls arrived in 2–3 hops.
+  In the recorded arena runs, memories from the fire room and the building arrived in 2–4 hops.
 - **Routing.** Robot telemetry follows the most reliable route (maximum end-to-end delivery,
   links ≥ 30 %) with 3 retries per hop.
-- **Self-healing.** When a beacon is destroyed, routes re-form around it. In a real run, destroying
-  relay B002 re-routed all 5 beacons that depended on it (through B003 and B005); the command post
-  showed the new routes about 4 s later, including the satellite link's latency
-  ([log](results/beacon_destroyed.log)).
+- **Self-healing.** When a beacon is destroyed, routes re-form around it, or the beacons that only
+  it connected are reported unreachable (`tests/test_mesh.py`,
+  `test_destroyed_relay_is_routed_around_or_reported_unreachable`).
 
 ## 6. Message aging
 

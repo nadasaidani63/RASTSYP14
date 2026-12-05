@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture
 def scenario_root(tmp_path):
     """Copy source fixtures to a disposable workspace."""
-    for relative in ("config/events.yaml", "src/living_map_sim/worlds/mine.sdf"):
+    for relative in ("config/events.yaml", "src/living_map_sim/worlds/arena.sdf"):
         target = tmp_path / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / relative, target)
@@ -29,15 +29,15 @@ def scenario_root(tmp_path):
 
 def test_positions_update_sensor_and_gazebo_in_matching_frames(scenario_root):
     events = scenario_layout(scenario_root)["events"]
-    events[0].update(x=7.0, y=-2.0)
+    events[0].update(x=10.0, y=-6.0)
     prepare_scenario(scenario_root, events)
     config = yaml.safe_load((scenario_root / "runtime/scenario/events.yaml").read_text())
     victim = next(e for e in config["events"] if e["id"] == "V01")
-    assert (victim["x"], victim["y"], victim["detection_radius"]) == (7.0, -2.0, 2.0)
-    world = ET.parse(scenario_root / "runtime/scenario/mine.sdf")
+    assert (victim["x"], victim["y"], victim["detection_radius"]) == (10.0, -6.0, 2.0)
+    world = ET.parse(scenario_root / "runtime/scenario/arena.sdf")
     pose = world.findtext(".//model[@name='victim_V01']/pose")
-    assert [float(v) for v in pose.split()[:2]] == [-4.0, -2.0]
-    assert scenario_layout(scenario_root)["events"][0]["x"] == 7.0
+    assert [float(v) for v in pose.split()[:2]] == [-1.0, -6.0]
+    assert scenario_layout(scenario_root)["events"][0]["x"] == 10.0
     assert (scenario_root / "config/events.yaml").read_text() == (ROOT / "config/events.yaml").read_text()
 
 
@@ -86,7 +86,7 @@ def test_scenario_api_validates_before_restart(scenario_root):
 
 
 def _paths(root):
-    return root / "runtime/scenario", root / "src/living_map_sim/worlds/mine.sdf", root / "config/events.yaml"
+    return root / "runtime/scenario", root / "src/living_map_sim/worlds/arena.sdf", root / "config/events.yaml"
 
 
 def test_freshly_prepared_scenario_is_current(scenario_root):
@@ -97,9 +97,9 @@ def test_freshly_prepared_scenario_is_current(scenario_root):
 
 def test_scenario_saved_before_a_robot_was_added_is_ignored(scenario_root):
     events = scenario_layout(scenario_root)["events"]
-    events[0].update(x=7.0, y=-2.0)
+    events[0].update(x=10.0, y=-6.0)
     prepare_scenario(scenario_root, events)
-    world_file = scenario_root / "runtime/scenario/mine.sdf"
+    world_file = scenario_root / "runtime/scenario/arena.sdf"
     world = ET.parse(world_file)
     world_element = world.find(".//world")
     world_element.remove(next(i for i in world_element.findall("include") if i.findtext("name") == "firebot"))
@@ -121,5 +121,5 @@ def test_scenario_missing_an_event_is_ignored(scenario_root):
 
 def test_corrupt_scenario_is_ignored(scenario_root):
     prepare_scenario(scenario_root, scenario_layout(scenario_root)["events"])
-    (scenario_root / "runtime/scenario/mine.sdf").write_text("<sdf><world>")
+    (scenario_root / "runtime/scenario/arena.sdf").write_text("<sdf><world>")
     assert not scenario_is_current(*_paths(scenario_root))

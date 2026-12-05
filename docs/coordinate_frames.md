@@ -56,19 +56,19 @@ field instrument must first be converted to ENU yaw: `θ = 90° − compass head
 The gateway translates the event position reconstructed from the beacon and its
 guidance, as well as the beacon position itself.
 
-## Worked example (real run, victim beacon B002)
+## Worked example (recorded arena run, victim beacon B006)
 
-From the recorded snapshot `docs/results/run_destroyed_state.json`:
+From the recorded snapshot `docs/results/arena_destroyed_state.json` (the arena at 8:1, gateway at (4.40, −5.20) m):
 
 | Step | Value |
 |---|---|
-| Beacon B002 position (map) | (4.06, −2.40) m |
-| Guidance in the frame | bearing 5.9°, range 1.95 m |
-| Victim position (map) = beacon + range × (cos, sin)(bearing) | (6.00, −2.20) m |
-| Relative to gateway | (7.50, −2.20) m |
-| Rotated by 18° → East, North | (7.81, 0.23) m |
-| **Victim GPS** | **36.8065020 N, 10.1815877 E** |
-| Guidance as a compass bearing | 66.1° (ENE) |
+| Beacon B006 position (map) | (1.77, −18.80) m |
+| Guidance in the frame | bearing 140.2°, range 1.99 m |
+| Victim position (map) = beacon + range × (cos, sin)(bearing) | (0.24, −17.53) m |
+| Relative to gateway | (−4.16, −12.33) m |
+| Rotated by 18° → East, North | (−0.15, −13.01) m |
+| **Victim GPS** | **36.8063831 N, 10.1814984 E** |
+| Guidance as a compass bearing | 291.8° (WNW) |
 
 The same pipeline runs for every memory: the dashboard shows the GPS of the event itself
 (and of its beacon, when they differ).

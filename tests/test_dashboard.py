@@ -113,7 +113,7 @@ def test_operations_mode_refuses_simulation_controls_but_keeps_operator_commands
 
     async def exercise():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
-            assert (await client.get("/api/config")).json() == {"ui_mode": "operations"}
+            assert (await client.get("/api/config")).json() == {"ui_mode": "operations", "site": "sim"}
             assert (await client.get("/harness")).status_code == 404
             assert (await client.post("/api/harness/link", json={"up": False})).status_code == 403
             assert (await client.post("/api/demo/restart", json={})).status_code == 403

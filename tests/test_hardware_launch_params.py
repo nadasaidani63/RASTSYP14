@@ -85,10 +85,16 @@ def test_arena_sets_the_writer_entrance_and_floor_box(hc):
         assert p["entrance_x"] == pytest.approx(entrance)
         assert p["arena_min_x"] < entrance < 0.0 < p["arena_max_x"]
         assert p["arena_min_y"] < 0.0 < p["arena_max_y"]
-    # Without the arena nothing about the box is added and platform.yaml's entrance is used.
+    # Without the arena the simulation's own box (the arena at 8:1) is kept and platform.yaml's entrance is used.
+    sim = load("config/nav2/writer.yaml")["/writer/frontier_explorer"]["ros__parameters"]
     plain = hc.hardware_overrides(load("config/nav2/writer.yaml"), plat, "writer")
     p = plain["/writer/frontier_explorer"]["ros__parameters"]
-    assert "arena_min_x" not in p and p["entrance_x"] == plat["beacons"]["entrance_x"]
+    assert p["arena_min_x"] == sim["arena_min_x"] and p["entrance_x"] == plat["beacons"]["entrance_x"]
+    # The simulation box is the real one at 8:1.
+    real = out["/writer/frontier_explorer"]["ros__parameters"]
+    for key in ("arena_min_x", "arena_max_x", "arena_min_y", "arena_max_y"):
+        assert sim[key] == pytest.approx(8 * real[key])
+    assert sim["entrance_x"] == pytest.approx(8 * real["entrance_x"])
 
 
 def test_arena_helpers_used_by_the_launch_files(hc, tmp_path, monkeypatch):

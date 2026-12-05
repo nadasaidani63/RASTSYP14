@@ -1,0 +1,23 @@
+[
+ {
+  "outcome": "destroyed",
+  "complete_s": 169.09999999999462,
+  "end_s": 187.69999999999357,
+  "resolved": 3,
+  "phase": "COMPLETE"
+ },
+ {
+  "outcome": "stuck",
+  "complete_s": 169.09999999999462,
+  "end_s": 187.69999999999357,
+  "resolved": 3,
+  "phase": "COMPLETE"
+ },
+ {
+  "outcome": "return",
+  "complete_s": 178.99999999999406,
+  "end_s": 197.799999999993,
+  "resolved": 3,
+  "phase": "COMPLETE"
+ }
+]

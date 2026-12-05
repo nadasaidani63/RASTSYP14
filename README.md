@@ -101,26 +101,26 @@ status, plus chain references, a time-to-live and a CRC integrity check.
 
 ## Evidence
 
-These are **individual recorded autonomous simulation runs** on the 4 October 2026 layout.
-In each one the system resolved one fire and two victim memories.
+These are **individual recorded runs of the full demonstration on the arena** (standalone
+simulator: the real command post, gateway, beacon protocol and radio mesh; grid robot motion).
+The Writer drives the arena video route along the roads between the rooms (guided, the default).
+In each one the Writer recorded both victims, the fire and the blocked path, the fire was put
+out, both victims were assisted, and every robot finished back at the entrance.
 
-![Objective completion times: destroyed Writer 219 seconds, stuck Writer 180 seconds, returned Writer 317 seconds](docs/diagrams/results.svg)
+![Time to objectives complete on the arena: destroyed Writer 169 s, stuck Writer 169 s, returned Writer 179 s](docs/diagrams/results.svg)
 
-| Writer outcome | Fire resolved | Victims resolved | Elapsed to objectives complete | Evidence |
-|---|---:|---:|---:|---|
-| Destroyed; link outage also injected | 1 / 1 | 2 / 2 | 219 s | [Log](docs/results/run_destroyed.log) · [snapshot](docs/results/run_destroyed_state.json) |
-| Stuck; radio remains active | 1 / 1 | 2 / 2 | 180 s | [Log](docs/results/run_stuck.log) |
-| Returns home | 1 / 1 | 2 / 2 | 317 s | [Log](docs/results/run_return.log) · [snapshot](docs/results/run_return_state.json) |
+| Writer outcome | Fire resolved | Victims resolved | Objectives complete | Fleet home | Evidence |
+|---|---:|---:|---:|---:|---|
+| Destroyed | 1 / 1 | 2 / 2 | 169 s | 188 s | [Log](docs/results/arena_destroyed.log) · [snapshot](docs/results/arena_destroyed_state.json) |
+| Stuck; radio remains active | 1 / 1 | 2 / 2 | 169 s | 188 s | [Log](docs/results/arena_stuck.log) · [snapshot](docs/results/arena_stuck_state.json) |
+| Returns home | 1 / 1 | 2 / 2 | 179 s | 198 s | [Log](docs/results/arena_return.log) · [snapshot](docs/results/arena_return_state.json) |
 
-These timings stop when the objectives are complete, **before the return journeys finish**. They are
-single runs, not averages or reliability estimates. The figure below comes from the **Gazebo
-simulation** (the simulated mine, with its separate fire robot), not from the arena: the
-5 October spacious-layout [snapshot](docs/results/run_spacious_state.json) records all three
-resolved events, with both Executor robots back at the entrance:
+Simulated seconds, single runs, not averages ([how they were recorded](docs/results/README.md)).
+The return run on the arena, north up like the arena video:
 
-![Recorded Gazebo simulation mission separated into Writer memory, fire response and victim rescue, using the 5 October snapshot](docs/diagrams/mission_maps.svg)
+![Return run on the arena: walls, beacons, resolved victims and fire, and each robot's retained route](docs/diagrams/mission_maps.svg)
 
-**Automated tests:** 491 pass and 11 are skipped when ROS is absent. They cover:
+**Automated tests:** 496 pass and 11 are skipped when ROS is absent. They cover:
 
 - **Protocol and memory:** encoding, aging, placement and persistence.
 - **Radio and links:** the RF mesh, the LoRa link and the uplink.
@@ -213,7 +213,7 @@ All limits are listed in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 | `src/living_map_lora` | Bridge between ROS and the LoRa beacon network |
 | `src/living_map_uplink` | Gateway ↔ command post TCP link with store and forward |
 | `src/living_map_interfaces` | ROS messages and services |
-| `src/living_map_sim`, `src/living_map_bringup` | Robot models, mine world, simulation and hardware launch files |
+| `src/living_map_sim`, `src/living_map_bringup` | Robot models, arena world, simulation and hardware launch files |
 | `src/living_map_standalone` | ROS-free simulator behind `tools/standalone.py` |
 | `firmware/` | [What to flash on each board](firmware/README.md) |
 | `firmware/robot_esp32` | Robot ESP32: LD06 LiDAR (Writer) or ToF scanner (Executor), IMU, encoders, ultrasonic, gas and heat sensors, LoRa |

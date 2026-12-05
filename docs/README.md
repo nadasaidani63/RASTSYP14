@@ -67,14 +67,14 @@ The SVG diagrams all use the same palette:
 
 Labels and shapes accompany the colors. Three figures need a word of explanation:
 
-- The [mission figure](diagrams/mission_maps.svg) draws occupancy cells, event guidance and
-  retained trails from the linked gateway snapshot.
+- The [mission figure](diagrams/mission_maps.svg) draws the arena walls, beacons, resolved events
+  and retained trails from the recorded return run.
 - The [radio chart](diagrams/radio_model.svg) shows a model curve.
 - The [results chart](diagrams/results.svg) shows individual logged runs, not averages.
 
 ## Evidence conventions
 
-- **Recorded simulation:** the scenario has a log or a gateway snapshot in `results/`.
+- **Recorded run:** the scenario has a log and a gateway snapshot in `results/` (arena, standalone simulator).
 - **Automated check:** the central `tests/` suite checks the behavior.
 - **Prototype check:** the [acceptance checklist](IMPLEMENTATION_GUIDE.md) verifies the behavior on
   the real robots.

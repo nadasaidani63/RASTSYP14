@@ -36,7 +36,7 @@ class DemoRequest(BaseModel):
 
 
 class EventPosition(BaseModel):
-    id: Literal["V01", "V02", "H01", "H02", "F01"]
+    id: Literal["V01", "V02", "F01"]
     x: float = Field(allow_inf_nan=False)
     y: float = Field(allow_inf_nan=False)
 
@@ -47,7 +47,7 @@ class LinkRequest(BaseModel):
 
 
 class RestartRequest(BaseModel):
-    mode: Literal["autonomous", "guided"] = "autonomous"
+    mode: Literal["autonomous", "guided"] = "guided"
     speed: Literal["normal", "fast", "very_fast"] = "normal"
     events: List[EventPosition] | None = None
 
@@ -63,6 +63,12 @@ class EStopRequest(BaseModel):
 # the browser and refuses them here, so the switch is not only cosmetic.
 UI_MODES = ("demo", "operations")
 SIMULATION_ACTIONS = {"full_demo", "cancel_auto", "fail_writer", "stuck_writer", "destroy_beacon"}
+
+
+def site_from_env() -> str:
+    """Which arena frame the dashboard draws: "sim" (the arena at 8:1) or "real" (the 3 m arena)."""
+    site = os.environ.get("LIVING_MAP_SITE", "sim").strip().lower()
+    return site if site in ("sim", "real") else "sim"
 
 
 def ui_mode_from_env() -> str:
@@ -97,7 +103,7 @@ def create_app(state, send_mission, demo=None, restart=None, scenario=None, set_
 
     @app.get("/api/config")
     def config():
-        return {"ui_mode": mode}
+        return {"ui_mode": mode, "site": site_from_env()}
     if web:
         app.mount("/static", StaticFiles(directory=str(web)), name="static")
 

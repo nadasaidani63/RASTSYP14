@@ -45,7 +45,7 @@ class EventSensor(Node):
         self.marker_pub = self.create_publisher(MarkerArray, "event_markers", marker_qos)
         self.create_subscription(Odometry, "/writer/odom", self.on_odom, 10)
         # Simulation harness: a rescue robot put a fire out.
-        self.declare_parameter("world_name", "living_map_mine")
+        self.declare_parameter("world_name", "living_map_arena")
         self.create_subscription(String, "sim/extinguish", self.on_extinguish, 10)
         self.extinguished: set[str] = set()
         self.create_timer(0.2, self.tick)

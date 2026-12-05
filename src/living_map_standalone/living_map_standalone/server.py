@@ -3,7 +3,7 @@
     python3 tools/standalone.py            # then open http://127.0.0.1:8081
 
 The command post here is the project's own ``CommandPostState``, ``DemoController``
-and FastAPI app; only the inside of the mine and the gateway are simulated.
+and FastAPI app; only the inside of the arena and the gateway are simulated.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ class Runtime:
     """One simulation plus the command post that watches it through the link."""
 
     def __init__(self, root: Path | None = None, speed: str = "normal", time_scale: float = 1.0,
-                 events: list[dict] | None = None) -> None:
+                 events: list[dict] | None = None, mode: str = "guided") -> None:
         self.root = Path(root or repo_root())
         self.time_scale = max(0.1, float(time_scale))
         self.state = CommandPostState()
@@ -50,11 +50,11 @@ class Runtime:
         self.demo: DemoController | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
-        self.reset("autonomous", speed, events)
+        self.reset(mode, speed, events)
 
     # -- lifecycle ----------------------------------------------------------
-    def reset(self, mode: str = "autonomous", speed: str = "normal", events: list[dict] | None = None) -> None:
-        sim = Simulation(self.root, events=events, speed=speed)
+    def reset(self, mode: str = "guided", speed: str = "normal", events: list[dict] | None = None) -> None:
+        sim = Simulation(self.root, events=events, speed=speed, guided=mode == "guided")
         sim.downlink = self._on_snapshot
         # Fleet and mission priorities come from config/fleet.yaml, as in the ROS node.
         import yaml
@@ -74,7 +74,9 @@ class Runtime:
             1 for e in sim.events if e.type == "GAS_HAZARD"), fleet=fleet_config.get("fleet"),
             mission_types=fleet_config.get("mission_types"))
         if mode == "guided":
-            demo.note("Guided mode only changes the ROS Writer; the standalone Writer always explores by frontiers")
+            demo.note("Guided: the Writer drives the arena video route along the roads between the rooms")
+        else:
+            demo.note("Autonomous: the Writer explores the arena by frontiers")
         demo.note("STANDALONE SIMULATION: no ROS, Gazebo or Nav2. Robots follow grid paths with ideal localisation; "
                   "the radio mesh, beacons, gateway and satellite link run the project's own models.")
         self.sim, self.demo = sim, demo
@@ -197,8 +199,10 @@ def main(argv=None) -> None:
                         help="operations hides and refuses simulation controls (default: $LIVING_MAP_UI_MODE or demo)")
     parser.add_argument("--time-scale", type=float, default=1.0,
                         help="run the whole simulation this many times faster than real time")
+    parser.add_argument("--navigation", choices=["guided", "autonomous"], default="guided",
+                        help="guided: the Writer drives the arena video route (default); autonomous: frontier exploration")
     args = parser.parse_args(argv)
-    runtime = Runtime(speed=args.speed, time_scale=args.time_scale)
+    runtime = Runtime(speed=args.speed, time_scale=args.time_scale, mode=args.navigation)
     runtime.start()
     from living_map_command_post.web import bind_address
     host, port = args.host or bind_address()[0], args.port or bind_address()[1]

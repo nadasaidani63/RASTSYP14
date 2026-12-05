@@ -102,5 +102,6 @@ a dispatch policy, not a safety guarantee.
 | Fire robot (second Executor) | skid-steer | 2D LiDAR, odometry | extinguisher, battery model |
 
 Each robot runs its own namespaced Nav2 stack (planner, Regulated Pure Pursuit controller,
-behaviours) in one Gazebo Harmonic world: a 24 m × 10 m mine with interior rock walls and an
-open entrance on the west side.
+behaviours) in one Gazebo Harmonic world: the demonstration arena (config/arena/arena.yaml) at 8:1,
+24 m × 24 m, with the home room, the collapsed building, the slab, the fire room and the victim
+room ([arena page](ARENA.md)).

@@ -28,7 +28,7 @@ mkdir -p runtime
 ```
 
 Wait for:
-- Gazebo window showing the mine environment with three robots
+- Gazebo window showing the demonstration arena (at 8:1) with three robots
 - RViz window showing the occupancy map
 - Console output indicating all nodes have started
 
@@ -46,7 +46,7 @@ Confirm all robots are READY and the Writer is PAUSED.
 Open a browser to **http://localhost:8081**.
 
 The command post view shows:
-- Live SVG map of the mine (updates via WebSocket)
+- Live map of the arena (updates via WebSocket)
 - Three robot markers (writer, executor, firebot) at the entrance
 - Empty telemetry bar (will populate as robots move)
 - E-STOP button (red, top-right)
@@ -59,7 +59,7 @@ The command post view shows:
 2. Click **Run full demo**
 
 The simulation will:
-1. Writer explores the mine, building the occupancy map
+1. Writer explores the arena, building the occupancy map
 2. Event sensor detects victims, gas zones, and fire
 3. Writer deploys beacons at standoff positions near each event
 4. Beacons relay through the RF mesh to the gateway
@@ -183,7 +183,7 @@ To view a recorded snapshot instead (static, no live robots):
 
 ```bash
 PYTHONPATH=src/living_map_command_post python3 -m living_map_command_post.web \
-    --snapshot docs/results/run_return_state.json
+    --snapshot docs/results/arena_return_state.json
 ```
 
 ## Key talking points for jury demonstration

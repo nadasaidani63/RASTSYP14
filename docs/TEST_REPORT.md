@@ -7,8 +7,8 @@
 
 | Metric | Value |
 |---|---|
-| Collected | 502 |
-| Passed | 491 |
+| Collected | 507 |
+| Passed | 496 |
 | Skipped | 11 (Writer node and ROS serialization tests that need `rclpy` / `ament_index_python`; they run on a ROS 2 machine) |
 | Failed | 0 |
 | Duration | ~30 s (the standalone end-to-end missions take most of it) |
@@ -29,7 +29,7 @@ Reproduce with `python3 -m pytest -q` from the repository root, after
   command post (`test_standalone_sim.py`).
 - **Not covered:** anything that needs a ROS 2 runtime: the ROS nodes
   themselves (Writer, Executor, gateway, beacons, radio, events), Nav2, SLAM and
-  Gazebo. Those are covered by the recorded simulation runs in `docs/results/`
+  Gazebo. Those are covered by Gazebo runs on a ROS machine (`./scripts/run_demo.sh`)
   and, on the prototype, by the acceptance checklist of the
   [implementation guide](IMPLEMENTATION_GUIDE.md#step-9-acceptance-checklist).
   The firmware is checked by compiling it (below), not by unit tests.

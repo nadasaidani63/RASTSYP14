@@ -8,7 +8,8 @@
 The project runs in two forms that share the same decision-making code:
 
 - **Simulation:** the complete three-robot mission (Writer, fire robot, rescue robot) in Gazebo
-  Harmonic with ROS 2 Jazzy. All the recorded evidence in `docs/results/` comes from it.
+  Harmonic with ROS 2 Jazzy, on the demonstration arena at 8:1. The recorded runs in `docs/results/`
+  come from the standalone simulator (same mission code, grid motion); Gazebo runs are made on a ROS machine.
 - **Physical prototype:** two robots (Writer and Executor), five LoRa beacons, a gateway
   and a command post, built with the [implementation guide](IMPLEMENTATION_GUIDE.md). Its drivers,
   firmware and launch files are unit-tested and compiled. Its real-world performance is measured
