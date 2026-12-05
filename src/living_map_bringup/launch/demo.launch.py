@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 import sys
 
+import yaml
+
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction, SetEnvironmentVariable
@@ -23,6 +25,25 @@ SPEED_PRESETS = {
 NORMAL_LINEAR, NORMAL_ANGULAR = SPEED_PRESETS["normal"]
 
 
+def load_anchor(path: str) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def writer_entrance_x(writer_params: str) -> float:
+    with open(writer_params, encoding="utf-8") as f:
+        return float(yaml.safe_load(f)["/writer/frontier_explorer"]["ros__parameters"]["entrance_x"])
+
+
+def route_params(scale: str) -> dict:
+    """The arena video route (config/arena/routes.yaml) as demo_fallback parameters."""
+    path = os.path.join(get_package_share_directory("living_map_bringup"), "config", "arena", "routes.yaml")
+    with open(path, encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    return {"waypoints": [float(v) for point in data[scale] for v in point],
+            "return_from": int(data["return_from"])}
+
+
 def speed_preset(name: str) -> tuple[float, float]:
     key = name.strip().lower().replace("-", "_")
     if key not in SPEED_PRESETS:
@@ -33,7 +54,8 @@ def speed_preset(name: str) -> tuple[float, float]:
 # Normal-speed pure-pursuit max look-ahead per robot (matches config/nav2/*.yaml).
 BASE_MAX_LOOKAHEAD = {"writer": 1.0, "executor": 0.7, "firebot": 0.7}
 # Rescue robots waiting at the entrance: (namespace, spawn offset from the Writer).
-RESCUE_ROBOTS = {"executor": (-2.0, -2.0), "firebot": (-2.0, 2.0)}
+# Same places as config/arena/arena.yaml (arena at 8:1, see tools/arena_world.py).
+RESCUE_ROBOTS = {"executor": (0.0, -2.4), "firebot": (0.4, -6.4)}
 
 
 def nav_nodes(namespace: str, params_file: str, linear: float, angular: float) -> list[Node]:
@@ -103,6 +125,7 @@ def speed_dependent_nodes(context, writer_params: str, executor_params: str, fir
                 "use_sim_time": True,
                 "max_linear_vel": round(0.5 * linear / NORMAL_LINEAR, 2),
                 "max_angular_vel": round(0.8 * angular / NORMAL_ANGULAR, 2),
+                **route_params("sim"),
             }],
             condition=IfCondition(demo_fallback),
             output="screen",
@@ -115,7 +138,7 @@ def generate_launch_description() -> LaunchDescription:
     bringup_share = get_package_share_directory("living_map_bringup")
     slam_share = get_package_share_directory("slam_toolbox")
 
-    world = os.path.join(sim_share, "worlds", "mine.sdf")
+    world = os.path.join(sim_share, "worlds", "arena.sdf")
     rviz = os.path.join(sim_share, "rviz", "living_map.rviz")
     config_dir = os.path.join(bringup_share, "config")
     writer_params = os.path.join(config_dir, "nav2", "writer.yaml")
@@ -133,8 +156,8 @@ def generate_launch_description() -> LaunchDescription:
     scenario_dir = os.path.join(runtime_dir, "scenario")
     if scenario_is_current(scenario_dir, world, events_file):
         events_file = os.path.join(scenario_dir, "events.yaml")
-        world = os.path.join(scenario_dir, "mine.sdf")
-    elif os.path.exists(os.path.join(scenario_dir, "mine.sdf")):
+        world = os.path.join(scenario_dir, "arena.sdf")
+    elif os.path.exists(os.path.join(scenario_dir, "arena.sdf")):
         print(f"[living_map] Ignoring outdated scenario in {scenario_dir}: its robots or events no longer "
               "match the current world. Place the events again in the simulation harness.", file=sys.stderr)
     demo_fallback = LaunchConfiguration("demo_fallback")
@@ -166,8 +189,8 @@ def generate_launch_description() -> LaunchDescription:
     actions = [
         DeclareLaunchArgument(
             "demo_fallback",
-            default_value="false",
-            description="Use deterministic Writer Nav2 waypoints instead of frontier exploration (demo recovery only)",
+            default_value="true",
+            description="Guided (default): the Writer drives the arena video route; false: frontier exploration",
         ),
         DeclareLaunchArgument("auto_explore", default_value="false", description="Start exploration without dashboard controls"),
         DeclareLaunchArgument("rviz", default_value="true",
@@ -179,7 +202,7 @@ def generate_launch_description() -> LaunchDescription:
         ),
         SetEnvironmentVariable("GZ_SIM_RESOURCE_PATH", os.path.join(sim_share, "models")),
         # Respawned if the start-up guard has to kill a frozen Gazebo.
-        ExecuteProcess(cmd=["gz", "sim", "-r", "--gui-config", os.path.join(sim_share, "gui", "mine.config"), world],
+        ExecuteProcess(cmd=["gz", "sim", "-r", "--gui-config", os.path.join(sim_share, "gui", "arena.config"), world],
                        output="screen", respawn=True, respawn_delay=2.0),
         Node(package="living_map_bringup", executable="sim_guard", output="screen"),
         Node(
@@ -202,13 +225,13 @@ def generate_launch_description() -> LaunchDescription:
         Node(package="living_map_bringup", executable="nav2_guard",
              parameters=[{"robots": ["writer", *RESCUE_ROBOTS]}], output="screen"),
         # The pose bridge converts simulated physics odometry to each spawn origin. Writer
-        # starts at world (-11, 0); Executor at (-13, -2), so Executor odom origin
-        # is (-2, -2) in Writer odom. Chaining through writer/odom means SLAM's
+        # starts at world (-11, 0); Executor at (-11, -2.4), so Executor odom origin
+        # is (0, -2.4) in Writer odom. Chaining through writer/odom means SLAM's
         # map->writer/odom correction also applies to the Executor.
         Node(
             package="tf2_ros",
             executable="static_transform_publisher",
-            arguments=["-2", "-2", "0", "0", "0", "0", "writer/odom", "executor/odom"],
+            arguments=["0", "-2.4", "0", "0", "0", "0", "writer/odom", "executor/odom"],
             output="screen",
         ),
         # LiDAR mounts on the 1.5x SubT X2 (Writer) and Husky A200 (Executor) base_link,
@@ -225,11 +248,11 @@ def generate_launch_description() -> LaunchDescription:
             arguments=["0.3", "0", "0.48", "0", "0", "0", "executor/base_link", "executor/laser"],
             output="screen",
         ),
-        # The fire robot waits at the entrance 2 m north-west of the Writer's start.
+        # The fire robot waits in the home room's beacon bay (simulation only).
         Node(
             package="tf2_ros",
             executable="static_transform_publisher",
-            arguments=["-2", "2", "0", "0", "0", "0", "writer/odom", "firebot/odom"],
+            arguments=["0.4", "-6.4", "0", "0", "0", "0", "writer/odom", "firebot/odom"],
             output="screen",
         ),
         Node(
@@ -260,7 +283,8 @@ def generate_launch_description() -> LaunchDescription:
         Node(
             package="living_map_beacons",
             executable="beacon_manager",
-            parameters=[{"use_sim_time": False, "store_path": beacon_store}],
+            parameters=[{"use_sim_time": False, "store_path": beacon_store,
+                         "entrance_x": float(writer_entrance_x(writer_params))}],
             output="screen",
         ),
         Node(
@@ -276,8 +300,8 @@ def generate_launch_description() -> LaunchDescription:
                 # Radio, gateway and beacons time-stamp with the wall clock; no sim clock needed.
                 "use_sim_time": False,
                 "rescue_robots": list(RESCUE_ROBOTS),
-                "gateway_x": -1.5,
-                "gateway_y": 0.0,
+                "gateway_x": float(load_anchor(gps_anchor)["map_x"]),
+                "gateway_y": float(load_anchor(gps_anchor)["map_y"]),
                 "rf_config": rf_config,
                 # Rock walls of the simulated world attenuate the radio channel.
                 "world_file": world,

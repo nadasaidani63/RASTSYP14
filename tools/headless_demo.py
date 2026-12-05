@@ -3,7 +3,7 @@
 
 This does not replace Gazebo/Nav2 validation. It exercises the competition's
 core logic without ROS: standoff beacon deposition, the 33-byte frame, the
-wall-aware radio mesh that relays deep memories out of the mine, gateway CRC /
+wall-aware radio mesh that relays deep memories out of the arena, gateway CRC /
 GPS translation, Writer loss, and the Executor's inherited plan with hazard
 keep-out.
 """
@@ -24,25 +24,27 @@ from living_map_radio.mesh import GATEWAY, RadioMesh
 from living_map_radio.model import RFModel
 from living_map_radio.walls import load_walls
 
-ANCHOR = (36.8065, 10.1815, 18.0, -1.5, 0.0)  # lat, lon, heading, gateway map x/y
-NAMES = {0: "NAV", 1: "VICTIM", 2: "GAS", 4: "FIRE"}
+ANCHOR = (36.8065, 10.1815, 18.0, -4.0, 0.0)  # lat, lon, heading, gateway map x/y (config/gps_anchor.yaml)
+NAMES = {0: "NAV", 1: "VICTIM", 2: "GAS", 3: "BLOCKED", 4: "FIRE"}
 
-# Writer drops: (where the Writer stands, flags, event type, event position or None).
+# Writer drops along the arena route (simulated map frame, arena at 8:1; config/arena/routes.yaml):
+# (where the Writer stands, flags, event type, event position or None).
 DROPS = [
     ((0.0, 0.0), FLAG_ENTRANCE, 0, None),
-    ((3.9, -2.2), 0, 1, (6.0, -2.2)),          # victim seen 2 m ahead
-    ((6.4, -3.4), FLAG_JUNCTION, 0, None),
-    ((11.6, 0.0), FLAG_SPACING, 0, None),
-    ((13.2, 0.4), 0, 2, (14.5, 3.1)),           # gas seen from outside its cloud
-    ((15.5, -1.4), FLAG_JUNCTION, 0, None),
-    ((17.7, -4.2), FLAG_JUNCTION, 0, None),
-    ((15.0, -3.8), 0, 4, (12.5, -3.9)),         # fire seen from the far side
+    ((8.4, -2.4), FLAG_SPACING, 0, None),        # corridor towards the building
+    ((14.0, -5.36), 0, 1, (13.6, -6.88)),        # V01 inside the building
+    ((10.4, -11.6), FLAG_SPACING, 0, None),      # open floor under the slab
+    ((14.32, -11.6), 0, 3, (15.6, -11.6)),       # P01: collapsed slab
+    ((10.0, -18.8), FLAG_JUNCTION, 0, None),     # in front of the fire-room door
+    ((15.2, -18.96), 0, 4, (17.36, -19.52)),     # F01 seen from inside the door
+    ((5.6, -17.84), FLAG_SPACING, 0, None),      # in front of the bottom-right room
+    ((1.36, -17.84), 0, 1, (0.24, -17.52)),      # V02
 ]
 
 
 def main() -> int:
     print("=== LivingMap headless end-to-end validation (protocol v2) ===")
-    walls = load_walls(ROOT / "src/living_map_sim/worlds/mine.sdf")
+    walls = load_walls(ROOT / "src/living_map_sim/worlds/arena.sdf")
     mesh = RadioMesh(RFModel(42, walls=walls), (ANCHOR[3], ANCHOR[4]))
     now = int(time.time())
     packets: dict[int, BeaconPacket] = {}
@@ -88,12 +90,13 @@ def main() -> int:
             graph.connect(packet.beacon_id, packet.next_beacon_id)
     hazards = [(*target_position(p), keepout_radius(p.event_type)) for p in packets.values() if p.event_type in (2, 4)]
     blocked = graph.nodes_near_points([(x, y, 2.5) for x, y, _ in hazards], keep={2})
-    path = graph.shortest_path(1, 2, (), blocked)
-    assert path == [1, 2], path
-    grid = stamp_keepout([0] * (240 * 100), 240, 100, 0.1, (-3.0, -5.0), hazards)
+    target = next(p.beacon_id for p in packets.values() if p.event_type == 1)
+    path = graph.shortest_path(1, target, (), blocked)
+    assert path and path[0] == 1 and path[-1] == target, path
+    grid = stamp_keepout([0] * (270 * 270), 270, 270, 0.1, (-3.0, -24.0), hazards)
     lethal = sum(1 for value in grid if value == 100)
-    victim = target_position(packets[2])
-    print(f"[Executor] briefed through the gateway with {len(packets)} memories; target VICTIM B002 at "
+    victim = target_position(packets[target])
+    print(f"[Executor] briefed through the gateway with {len(packets)} memories; target VICTIM B{target:03d} at "
           f"({victim[0]:.1f},{victim[1]:.1f}); {len(hazards)} hazards stamped as keep-out ({lethal} cells)")
     print("[Executor] route " + " -> ".join(f"B{b:03d}" for b in path) + " -> victim")
     print("[Executor] MISSION COMPLETE (information-path validation)")

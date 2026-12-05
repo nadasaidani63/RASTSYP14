@@ -48,9 +48,13 @@ class CommandPost(Node):
         self.sent_mission_ids: set[str] = set()
         self.declare_parameter("events_file", "")
         self.declare_parameter("fleet_config", "")
+        # Gas hazards the autonomous demo waits for; -1 = count them in events_file.
+        self.declare_parameter("min_gas_hazards", -1)
         events_file = Path(str(self.get_parameter("events_file").value))
         gas_count = 1
-        if events_file.is_file():
+        if int(self.get_parameter("min_gas_hazards").value) >= 0:
+            gas_count = int(self.get_parameter("min_gas_hazards").value)
+        elif events_file.is_file():
             events = yaml.safe_load(events_file.read_text())["events"]
             gas_count = sum(event["type"] == "GAS_HAZARD" for event in events)
         fleet_config = {}
@@ -59,9 +63,9 @@ class CommandPost(Node):
             fleet_config = yaml.safe_load(fleet_path.read_text()) or {}
         fleet = fleet_config.get("fleet")
         mission_types = fleet_config.get("mission_types")
-        self.demo = DemoController(self.state, self.outbox.put, os.environ.get("LIVING_MAP_DEMO_MODE", "autonomous"),
+        self.demo = DemoController(self.state, self.outbox.put, os.environ.get("LIVING_MAP_DEMO_MODE", "guided"),
                                    speed=os.environ.get("LIVING_MAP_SPEED", "normal"),
-                                   min_gas_hazards=max(1, gas_count), fleet=fleet,
+                                   min_gas_hazards=gas_count, fleet=fleet,
                                    mission_types=mission_types)
         # Simulation harness only: the outage switch of the simulated satellite link.
         self.link_client = self.create_client(SetBool, "link/set_enabled")

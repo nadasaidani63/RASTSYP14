@@ -1,0 +1,8 @@
+# Real demonstration fleet: one Executor (RescueBot). The arena has no fire robot, so the
+# fire stays a hazard the Executor keeps out of (it is not dispatched).
+fleet:
+  executor:
+    model: RescueBot
+    capabilities: [1]
+    role: reach and assist victims
+mission_types: [1]

@@ -33,10 +33,10 @@ class ScanFrames(Node):
             lambda m: self.fix_odom(m, 'writer', -11.0, 0.0, self.wo), 20)
         self.create_subscription(
             Odometry, '/executor/world_odom',
-            lambda m: self.fix_odom(m, 'executor', -13.0, -2.0, self.eo), 20)
+            lambda m: self.fix_odom(m, 'executor', -11.0, -2.4, self.eo), 20)
         self.create_subscription(
             Odometry, '/firebot/world_odom',
-            lambda m: self.fix_odom(m, 'firebot', -13.0, 2.0, self.fo), 20)
+            lambda m: self.fix_odom(m, 'firebot', -10.6, -6.4, self.fo), 20)
 
     def fix_odom(self, msg, robot, spawn_x, spawn_y, publisher):
         # Ideal simulation odometry from the actual physics pose. Wheel encoder

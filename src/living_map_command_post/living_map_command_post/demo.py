@@ -16,7 +16,7 @@ class DemoError(ValueError):
 # The automatic demo waits for VICTIM, GAS_HAZARD and FIRE before ending the
 # Writer's sortie. A manual brief only needs a victim memory; the Executor
 # avoids every hazard it inherits by its own policy.
-REQUIRED_EVENT_TYPES = {1, 2, 4}
+REQUIRED_EVENT_TYPES = {1, 4}   # victims and fire; gas only where the site has some (min_gas_hazards)
 # Demo script: the default scenario has two victims; the automatic sequence lets
 # the Writer find both before its sortie ends, so the priority order is visible.
 DEMO_MIN_VICTIMS = 2
@@ -27,7 +27,7 @@ EVENT_NAMES = {1: "VICTIM", 2: "GAS_HAZARD", 3: "BLOCKED_PATH", 4: "FIRE"}
 OUTCOMES = {
     "destroyed": "Writer destroyed after recording the events",
     "stuck": "Writer immobilised after recording the events; it keeps relaying",
-    "return": "Best case: Writer maps the mine and drives back to the entrance",
+    "return": "Best case: Writer maps the arena and drives back to the entrance",
 }
 # Writer states in which it can no longer carry the mission itself.
 HANDOVER_STATES = {"FAILED", "STUCK", "HOME"}
@@ -402,10 +402,10 @@ class DemoController:
     def _after_events(self):
         """End the Writer's sortie the way the chosen scenario says."""
         if self.outcome == "destroyed":
-            self._transition("FAILING_WRITER", "Both victims, gas hazards and fire recorded; injecting Writer destruction", 30)
+            self._transition("FAILING_WRITER", "Both victims and the fire recorded; injecting Writer destruction", 30)
             self._command("fail_writer")
         elif self.outcome == "stuck":
-            self._transition("STICKING_WRITER", "Both victims, gas hazards and fire recorded; immobilising the Writer", 30)
+            self._transition("STICKING_WRITER", "Both victims and the fire recorded; immobilising the Writer", 30)
             self._command("stuck_writer")
 
     def tick(self):
@@ -425,9 +425,9 @@ class DemoController:
                     self._log(ack.get("message", "Gateway command acknowledged"))
                     action = payload["action"]
                     if action == "start":
-                        waiting = ("Writer exploring until the mine is mapped, then returning home"
+                        waiting = ("Writer exploring until the arena is mapped, then returning home"
                                    if self.automatic and self.outcome == "return"
-                                   else "Writer exploring; waiting for both victims, all gas hazards and fire")
+                                   else "Writer exploring; waiting for both victims and the fire")
                         # Exploration time varies with the order frontiers are visited.
                         self._transition("EXPLORING", waiting, 900 if self.outcome == "return" else 600)
                     elif action == "pause":
@@ -495,7 +495,7 @@ class DemoController:
                     if self.has_target(snapshot):
                         self._auto_dispatch(snapshot)
                     else:
-                        self._fail("Writer mapped the mine but recorded no victim; nothing to dispatch.")
+                        self._fail("Writer mapped the arena but recorded no victim; nothing to dispatch.")
             elif (self.phase == "EXPLORING" and self.automatic and self.outcome != "return"
                   and self.has_events(snapshot, self.min_gas_hazards)):
                 self._after_events()

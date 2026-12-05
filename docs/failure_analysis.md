@@ -4,7 +4,7 @@ Beacon memories are stored independently of the Writer so its loss does not dele
 Each row distinguishes the failure response from its recorded or automated evidence.
 The gateway remains a single point of failure.
 
-**Evidence key:** 🟢 shown in a recorded Gazebo run (logs in [`results/`](results/)) · 🔵 covered by
+**Evidence key:** 🟢 shown in a recorded arena run (logs in [`results/`](results/)) · 🔵 covered by
 automated tests (`tests/`) · ⚪ implemented, not yet demonstrated in a recorded run.
 
 ## Robots
@@ -25,7 +25,7 @@ automated tests (`tests/`) · ⚪ implemented, not yet demonstrated in a recorde
 
 | # | Failure | Detection | System response | Evidence |
 |---|---|---|---|---|
-| 10 | **Beacon destroyed** | Fault injection; it stops transmitting | The mesh re-routes around it; its memory remains at the gateway and in every brief | 🟢 relay destroyed, all 5 dependent beacons re-routed, none cut off ([log](results/beacon_destroyed.log)) · 🔵 |
+| 10 | **Beacon destroyed** | Fault injection; it stops transmitting | The mesh re-routes around it; its memory remains at the gateway and in every brief | 🔵 re-routing or unreachable report (`tests/test_mesh.py`) · ⚪ in a recorded arena run |
 | 11 | **Rock blocks the radio** (deep drifts) | Writer measures its link into the mesh | Drops a RELAY beacon before the link falls below 85 %; frames flood hop by hop | 🟢 flooding: memories from behind walls arrive in 2–3 hops · 🔵 relay drop |
 | 12 | **Robot out of radio reach** | No telemetry for 4 s | Dashboard marks it *radio silent*; the gateway refuses commands it cannot deliver | 🟢 destroyed Writer · 🔵 |
 | 13 | **Corrupted frame** | CRC32 mismatch | Frame rejected, never stored | 🔵 |
@@ -59,9 +59,8 @@ separately; **could not get back** records an unsuccessful return. The scene-fir
 controller can release the rescue robot on that unsuccessful-return report or its
 timeout, so sequential dispatch alone does not prove the passage is clear.
 
-The reported successful scenarios are supported by the recorded resolved memories.
-The spacious-layout snapshot additionally includes successful returns
-for both Executor robots. See [evidence scope](results/README.md).
+The reported successful scenarios are supported by the recorded resolved memories, and every
+recorded arena run ends with both rescue robots back at the entrance. See [evidence scope](results/README.md).
 
 ## Residual risks (honest limits)
 

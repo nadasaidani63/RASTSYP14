@@ -368,7 +368,7 @@ Place the robots as on the [arena page](ARENA.md#setting-up-before-a-run) first.
 |---|---|---|
 | 1 | Command post | `ros2 launch living_map_bringup hw_command_post.launch.py` → open http://localhost:8081 |
 | 2 | Gateway | `ros2 launch living_map_bringup hw_gateway.launch.py command_post_host:=<command-post IP>` (`127.0.0.1` when both run on the same laptop, in two terminals with their own `ROS_DOMAIN_ID`) |
-| 3 | Writer, at its arena start (home room, facing north) | `source ~/RASTSYP14/.venv/bin/activate && ros2 launch living_map_bringup hw_writer.launch.py` |
+| 3 | Writer, at its arena start (home room, facing north) | `source ~/RASTSYP14/.venv/bin/activate && ros2 launch living_map_bringup hw_writer.launch.py`. It drives the arena video route; add `guided:=false` to explore by frontiers instead, `camera:=false` to run without the Pi Camera |
 | 4 | Executor, beside it | `ros2 launch living_map_bringup hw_executor.launch.py` |
 | 5 | Gateway laptop, 2nd terminal | `ros2 topic echo /writer/beacon_drop_result` (domain 42): where to place each beacon |
 | 6 | Dashboard | Start exploration; then dispatch the Executor mission |

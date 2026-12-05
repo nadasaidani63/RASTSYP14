@@ -21,14 +21,16 @@ cleanup_demo() {
   pkill -f "$LIVING_MAP_ROOT/install/" 2>/dev/null || true
 }
 trap cleanup_demo EXIT INT TERM
-fallback=false
+# Default: the Writer drives the arena video route (guided). --autonomous: frontier exploration.
+fallback=true
 speed="${LIVING_MAP_SPEED:-normal}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --fallback) fallback=true ;;
+    --fallback|--guided) fallback=true ;;
+    --autonomous) fallback=false ;;
     --speed) [[ $# -ge 2 ]] || { echo "--speed needs a value: normal, fast or very_fast"; exit 2; }; speed="$2"; shift ;;
     --speed=*) speed="${1#--speed=}" ;;
-    *) echo "Usage: $0 [--fallback] [--speed normal|fast|very_fast]"; exit 2 ;;
+    *) echo "Usage: $0 [--guided (default) | --autonomous] [--speed normal|fast|very_fast]"; exit 2 ;;
   esac
   shift
 done
@@ -41,7 +43,7 @@ export LIVING_MAP_SPEED="$speed"
 echo "[LivingMap] Robot speed preset: $speed"
 if [[ "$fallback" == true ]]; then
   export LIVING_MAP_DEMO_MODE=guided
-  echo "[LivingMap] DEMO FALLBACK requested: deterministic Writer waypoints (frontier exploration disabled)."
+  echo "[LivingMap] Guided: the Writer drives the arena video route (use --autonomous for frontier exploration)."
 else
   export LIVING_MAP_DEMO_MODE=autonomous
 fi

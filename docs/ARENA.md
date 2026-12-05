@@ -24,6 +24,8 @@ built arena and correct `arena.yaml`** if a wall or a door is somewhere else; th
 size in `config/hardware/platform.yaml` can still reach every victim, the fire and the blocked path
 through the doors.
 
+[Recording of the full demonstration on the arena](figures/arena_demo.mp4) (ROS-free platform, sped up).
+
 ## Setting up before a run
 
 1. **Writer** in the home room's left bay, centre at (0.25 m, 0.25 m), facing **north** (towards
@@ -55,7 +57,7 @@ set `arena: enabled: false` in `config/hardware/platform.yaml`.
 ## Settings scaled to the arena
 
 The rooms are about 1 m wide and the doors about 40 cm, against 17 cm for the robot. These values in
-`config/hardware/platform.yaml` were reduced from the large simulated mine:
+`config/hardware/platform.yaml` were reduced from the simulation values:
 
 | Setting | Value | Why |
 |---|---|---|
@@ -65,5 +67,37 @@ The rooms are about 1 m wide and the doors about 40 cm, against 17 cm for the ro
 | `executor.*clearance*`, `home_tolerance_m`, `pass_waypoint_m` | 0.18–0.25 | Room-sized manoeuvres |
 | `beacons.navigation_spacing_m` | 1.0 | About one beacon per metre of route (5 beacons) |
 
-The Gazebo simulation and the ROS-free demo keep the Phase 1 mine (30 m × 20 m). Their robot
-models are mine-sized and would not fit through the arena doors.
+## The same arena in simulation
+
+The Gazebo world, the simulated event zones, the ROS-free platform (`./scripts/run_standalone.sh`)
+and the dashboard all use this arena too, generated from the same `arena.yaml` with
+`python3 tools/arena_world.py`. The simulated robots (a 1.5x SubT X2 Writer, a Husky RescueBot, a
+FireBot) are much bigger than the real ones, so the simulation builds the arena at **8:1**
+(24 m × 24 m). The rooms, doors, slab and event positions are the same, and every tuned
+Nav2 / SLAM / mission parameter stays valid. The simulated Writer starts facing arena north like
+the real one, so the map frames match up to the scale.
+
+| Generated file | Content |
+|---|---|
+| `src/living_map_sim/worlds/arena.sdf` | Gazebo world: walls (orange building), slab and rubble, victims, fire, robots, gateway |
+| `config/events.yaml` | Simulated event zones (V01, V02, F01, P01) |
+| `config/gps_anchor.yaml` | Simulated gateway position (inside the home room, in sight of the waiting robots) |
+| `config/arena/routes.yaml` | The video route, real and simulated scale |
+| `src/living_map_dashboard/web/site.json` | Dashboard walls, gateway and keep-out scale; the map is drawn north up |
+
+`tests/test_coordinate_contract.py` fails if any of them is out of date with `arena.yaml`.
+The simulation keeps the FireBot (it puts the fire out); the real demonstration has none, so its
+command post uses `config/hardware/fleet.yaml` (RescueBot only).
+
+## The video route (guided mode)
+
+`video_route` in `arena.yaml` is the route of the arena video: home, corridor, building (V01),
+along the slab (P01), fire-room door (F01), bottom-right room (V02), home. The Writer drives it
+instead of frontier exploration. **Guided is the default everywhere**: on the real robot
+(`hw_writer.launch.py`, `guided:=false` to explore by frontiers), in Gazebo (`./scripts/run_demo.sh`,
+`--autonomous` to explore) and on the ROS-free platform (`./scripts/run_standalone.sh`,
+`--navigation autonomous`). It stays on the roads between the rooms and only goes into the
+building, the fire-room door and the victim room, as in the video. The rescue robots then plan on
+the map the Writer made along that route; each one also scans its own surroundings when it is
+briefed. `tests/test_arena.py`
+checks that the route keeps the real robot off every wall and passes every event.

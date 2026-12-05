@@ -65,7 +65,7 @@ source "$overlay/install/local_setup.bash"                     # then launch as 
 translations, rotations, non-integral spans, resolutions). The stock library keeps 2–3 of 5
 endpoints per case; the patched library keeps all 5.
 
-**Missions.** Ground truth is the collision geometry of `mine.sdf`:
+**Missions.** Ground truth was the collision geometry of the Phase 1 simulated world at the time of this validation:
 - 2,030 wall samples, 5 cm apart;
 - 608 of them on the positive-edge faces;
 - 59,091 reachable cells.

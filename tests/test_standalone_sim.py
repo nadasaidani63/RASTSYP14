@@ -131,7 +131,7 @@ def test_standalone_app_serves_dashboard_and_scenario():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             assert (await client.get("/")).status_code == 200
             layout = (await client.get("/api/scenario")).json()
-            assert {e["id"] for e in layout["events"]} == {"V01", "V02", "H01", "H02", "F01"}
+            assert {e["id"] for e in layout["events"]} == {"V01", "V02", "F01"}
             bad = dict(id="V01", x=-50.0, y=0.0)
             events = [bad] + [{"id": e["id"], "x": e["x"], "y": e["y"]} for e in layout["events"][1:]]
             assert (await client.post("/api/demo/restart", json={"events": events})).status_code == 422
@@ -180,3 +180,29 @@ def test_direct_path_holds_robots_even_when_the_latched_stop_cannot_get_through(
     rt.demo.emergency_stop(False)
     run_until(rt, lambda: False, 5)
     assert rt.sim.robots["firebot"].pose != held                    # resumes: it never dropped its goal
+
+
+def test_guided_writer_drives_the_video_route_between_the_rooms():
+    """Default demo: the Writer follows config/arena/routes.yaml (the arena video), not every room."""
+    import yaml
+    from pathlib import Path
+    route = [tuple(p) for p in yaml.safe_load((Path(__file__).resolve().parents[1]
+                                              / "config/arena/routes.yaml").read_text())["sim"]]
+    rt = started("return")
+    assert rt.sim.guided
+    trail = []
+    while rt.sim.robots["writer"].state != "HOME" and rt.sim.t < 600:
+        rt.step()
+        trail.append(rt.sim.robots["writer"].pose)
+    assert rt.sim.robots["writer"].state == "HOME"
+    segments = list(zip([(0.0, 0.0)] + route, route))
+
+    def off_route(p):
+        best = math.inf
+        for (ax, ay), (bx, by) in segments:
+            dx, dy = bx - ax, by - ay
+            t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy)))
+            best = min(best, math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy))
+        return best
+    assert max(off_route(p) for p in trail) < 0.5
+    assert all(e.seen for e in rt.sim.events)

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>LivingMap · Command Post</title>
-  <meta name="description" content="LivingMap remote command post: live spatial memory from the disconnected mine, through the Outside Network gateway.">
+  <meta name="description" content="LivingMap remote command post: live spatial memory from the disconnected disaster site, through the Outside Network gateway.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1a22'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2356d4e8'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2356d4e8' stroke-width='2' opacity='.5'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/style.css?v=v2">
 </head>
@@ -75,12 +75,12 @@
 <main class="shell">
   <section class="hero">
     <div>
-      <p class="eyebrow">The Living Map · Mines &amp; tunnels</p>
+      <p class="eyebrow">The Living Map · Collapsed-building arena</p>
       <h1>Knowledge survives the robot.</h1>
-      <p class="lede">The Writer explores and drops radio beacons that remember what, where and when. They relay each other's memories out of the mine. Whether the Writer is destroyed, stuck or comes home, the command post sends the right robots, briefed with everything through the gateway, and they update the map as they act.</p>
+      <p class="lede">The Writer explores and drops radio beacons that remember what, where and when. They relay each other's memories out of the arena. Whether the Writer is destroyed, stuck or comes home, the command post sends the right robots, briefed with everything through the gateway, and they update the map as they act.</p>
     </div>
     <ol class="stepper" aria-label="Mission progress">
-      <li id="stage-0"><span class="step-dot">1</span><span class="step-text"><b>Explore</b><small>Writer maps the mine</small></span></li>
+      <li id="stage-0"><span class="step-dot">1</span><span class="step-text"><b>Explore</b><small>Writer maps the arena</small></span></li>
       <li id="stage-1"><span class="step-dot">2</span><span class="step-text"><b>Record</b><small>Victim, gas &amp; fire</small></span></li>
       <li id="stage-2"><span class="step-dot">3</span><span class="step-text"><b>Hand over</b><small>Writer lost, stuck or home</small></span></li>
       <li id="stage-3"><span class="step-dot">4</span><span class="step-text"><b>Inherit</b><small>Rescue robots briefed</small></span></li>
@@ -94,7 +94,7 @@
       <div class="card-head">
         <div>
           <p class="eyebrow">Live spatial memory · map frame <span class="read-only command-only">Read only</span></p>
-          <h2 id="map-title">Mine map</h2>
+          <h2 id="map-title">Arena map</h2>
         </div>
         <div class="toolbar" role="group" aria-label="Map layers">
           <button class="chip-toggle" data-layer="trails" aria-pressed="true">Trails</button>
@@ -268,8 +268,8 @@
         </fieldset>
         <fieldset class="seg" id="mode-seg">
           <legend>Navigation</legend>
-          <label><input type="radio" name="mode" value="autonomous" checked><span>Autonomous<small>frontier exploration</small></span></label>
-          <label><input type="radio" name="mode" value="guided"><span>Guided<small>demo fallback</small></span></label>
+          <label><input type="radio" name="mode" value="autonomous"><span>Autonomous<small>frontier exploration</small></span></label>
+          <label><input type="radio" name="mode" value="guided" checked><span>Guided<small>arena video route</small></span></label>
         </fieldset>
         <button id="restart" class="btn btn-wide"><svg class="ico"><use href="#i-restart"/></svg>Restart simulation</button>
         <p class="footnote">Resets robots, map and memories. The ROS simulation archives the previous run under <code>runtime/</code>.</p>

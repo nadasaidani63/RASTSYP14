@@ -168,3 +168,44 @@ def test_keepout_scale_fits_the_arena():
     door = (2.48, 0.52)
     assert math.dist(door, (fire["x"], fire["y"])) > keepout_radius(4, scale) + 0.3
     assert math.dist((victim["x"], victim["y"]), (fire["x"], fire["y"])) > keepout_radius(4, scale)
+
+
+# --- The video route (guided mode) ------------------------------------------------------------
+def _seg_point_dist(p, a, b):
+    (px, py), (ax, ay), (bx, by) = p, a, b
+    dx, dy = bx - ax, by - ay
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - ax - t * dx, py - ay - t * dy)
+
+
+def _route():
+    start = (ARENA["writer_start"]["x"], ARENA["writer_start"]["y"])
+    return [start] + [tuple(p) for p in ARENA["video_route"]["points"]]
+
+
+def test_video_route_keeps_the_real_robot_off_every_wall():
+    r = PLATFORM["robot"]
+    clearance = r["width_m"] / 2 + 0.03          # straight driving, half width + 3 cm
+    route = _route()
+    for a, b in zip(route, route[1:]):
+        for k in range(21):
+            p = (a[0] + (b[0] - a[0]) * k / 20, a[1] + (b[1] - a[1]) * k / 20)
+            assert inside(*p, clearance), (a, b)
+            for _g, (x1, y1, x2, y2) in AL.segments(ARENA):
+                assert _seg_point_dist(p, (x1, y1), (x2, y2)) >= clearance, (a, b, (x1, y1, x2, y2))
+            for _n, (x0, y0, x1, y1) in AL.obstacles(ARENA):
+                assert not (x0 - clearance < p[0] < x1 + clearance and y0 - clearance < p[1] < y1 + clearance), (a, b)
+
+
+def test_video_route_passes_every_event_and_ends_at_the_start():
+    route = _route()
+    assert route[-1] == route[0]
+    spec2 = importlib.util.spec_from_file_location("arena_world", ROOT / "tools/arena_world.py")
+    aw = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(aw)
+    for e in ARENA["events"]:
+        closest = min(_seg_point_dist((e["x"], e["y"]), a, b) for a, b in zip(route, route[1:]))
+        # Real arena events and the simulated ones (arena at 8:1) are both detected on the way.
+        assert closest <= e["detection_radius_m"], e["id"]
+        assert closest * aw.SIM_SCALE <= aw.SIM_DETECTION[e["type"]], e["id"]
+    assert 0 < ARENA["video_route"]["return_from"] < len(ARENA["video_route"]["points"])

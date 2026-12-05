@@ -7,6 +7,8 @@
 #   - the Executor's waiting pose                           (hw_executor.launch.py)
 #   - the victim / fire / blocked-path markers              (event_sensor, arena_events:=true)
 #   - the arena drawing docs/figures/arena.png               (python3 tools/arena_map.py)
+#   - the Gazebo world, simulated events, dashboard walls     (python3 tools/arena_world.py:
+#     the simulation builds this same layout at 8:1 for its mine-sized robots)
 #
 # ARENA COORDINATES: origin = bottom-left corner of the floor (the corner inside the home
 # room), x = along the bottom edge to the right (east), y = up the picture (north), metres.
@@ -20,6 +22,14 @@ size_m: [3.0, 3.0]
 # becomes the map origin.
 writer_start:   {x: 0.25, y: 0.25, heading: north}
 executor_start: {x: 0.55, y: 0.25, heading: north}
+# Simulation only: the FireBot waits in the beacon bay (the real demonstration has no fire robot).
+sim_firebot_start: {x: 1.05, y: 0.30, heading: north}
+# The gateway (laptop + LoRa dongle), just outside the arena behind the Writer
+# (= map_x -0.5, map_y 0 in config/hardware/gps_anchor.yaml).
+gateway: {x: 0.25, y: -0.25}
+# Simulation only: the simulated radio loses 8 dB per wall, so its gateway stands inside the
+# home room, above the bay divider, in line of sight of all three waiting robots.
+sim_gateway: {x: 0.90, y: 0.80}
 
 # The entrance line: the Writer never plans behind it (arena y, just behind the robots).
 entrance_y: 0.10
@@ -83,3 +93,33 @@ events:
 
 # Where the 5 beacons wait before the mission (the small red/blue cubes, home room beacon bay).
 beacon_stock: {x: 1.05, y: 0.70}
+
+# The route of the arena video: home -> corridor -> building (V01) -> along the slab (P01)
+# -> fire room door (F01) -> bottom-right room (V02) -> home. Arena coordinates; the Writer's
+# guided mode drives it (simulation: demo_fallback:=true; real robot: hw_writer guided:=true).
+# Points from index return_from on are the way home.
+video_route:
+  return_from: 18
+  points:
+    - [0.25, 0.60]   # 0  leave the start bay
+    - [0.55, 0.70]   # 1  line up with the home-room door
+    - [0.55, 1.30]   # 2  corridor ("stairs")
+    - [0.52, 1.62]   # 3  in front of the building door
+    - [0.52, 2.00]   # 4  inside the building
+    - [0.92, 2.00]   # 5  V01
+    - [0.52, 2.00]   # 6
+    - [0.52, 1.55]   # 7  out of the building
+    - [1.70, 1.55]   # 8  under the collapsed slab
+    - [1.70, 2.04]   # 9  P01: slab and rubble
+    - [1.70, 1.50]   # 10
+    - [2.60, 1.50]   # 11 in front of the fire-room door
+    - [2.62, 2.15]   # 12 F01: fire seen from inside the door
+    - [2.60, 1.50]   # 13
+    - [2.48, 0.95]   # 14 in front of the bottom-right room
+    - [2.48, 0.42]   # 15 V02
+    - [2.48, 0.95]   # 16
+    - [1.60, 1.15]   # 17
+    - [0.55, 1.20]   # 18 way home: back to the corridor
+    - [0.55, 0.70]   # 19 through the home-room door
+    - [0.25, 0.45]   # 20
+    - [0.25, 0.25]   # 21 start pose

@@ -63,8 +63,9 @@ TELEMETRY_S = 1.0
 SNAPSHOT_S = 1.0
 TOPOLOGY_S = 2.0
 MAP_UPLOAD_S = 3.0
-BOUNDS = (-3.4, -5.4, 21.4, 5.4)
-ENTRANCE_X = -1.0          # the Writer explores east of this line
+# The demonstration arena at 8:1 (tools/arena_world.py), Writer map frame: floor box plus margin.
+BOUNDS = (-2.4, -22.4, 22.4, 2.4)
+ENTRANCE_X = -1.2          # the Writer explores in front of this line (arena entrance_y)
 CLEARANCE = 0.4            # robot body clearance used for planning
 VICTIM_STOP = (0.9, 1.7)   # acceptable stop distance band from a victim
 FIRE_STOP = (2.2, 2.8)     # the fire robot stays outside the flames
@@ -121,8 +122,16 @@ class Simulation:
     """One mission run. Not thread-safe by itself: callers hold ``lock``."""
 
     def __init__(self, root: Path | None = None, events: list[dict] | None = None, speed: str = "normal",
-                 seed: int = 42, clock_start: float | None = None, link_config: dict | None = None) -> None:
+                 seed: int = 42, clock_start: float | None = None, link_config: dict | None = None,
+                 guided: bool = False) -> None:
         self.root = Path(root or repo_root())
+        # Guided: the Writer drives the arena video route (config/arena/routes.yaml) along the
+        # roads between the rooms, instead of frontier exploration of every room.
+        self.guided = bool(guided)
+        routes_file = self.root / "config/arena/routes.yaml"
+        routes = yaml.safe_load(routes_file.read_text()) if routes_file.is_file() else {}
+        self.route = [tuple(float(v) for v in p) for p in routes.get("sim", [])]
+        self.route_return_from = int(routes.get("return_from", len(self.route)))
         self.lock = threading.RLock()
         self.t = 0.0
         self.epoch = time.time() if clock_start is None else clock_start
@@ -139,8 +148,8 @@ class Simulation:
                                      float(e.get("confidence", 0.95))))
         anchor_file = self.root / "config/gps_anchor.yaml"
         self.anchor = yaml.safe_load(anchor_file.read_text()) if anchor_file.is_file() else dict(DEFAULT_ANCHOR)
-        gateway = (float(self.anchor.get("map_x", -1.5)), float(self.anchor.get("map_y", 0.0)))
-        walls = load_walls(self.root / "src/living_map_sim/worlds/mine.sdf")
+        gateway = (float(self.anchor.get("map_x", -4.0)), float(self.anchor.get("map_y", 0.0)))
+        walls = load_walls(self.root / "src/living_map_sim/worlds/arena.sdf")
         self.walls = walls
         self.truth = G.ground_truth(walls, BOUNDS)
         self.known = G.Grid(self.truth.width, self.truth.height, self.truth.resolution, self.truth.origin)
@@ -157,11 +166,12 @@ class Simulation:
         self.forwarder = LatestSnapshotForwarder(link_up=True)
         self.link_restore_at: float | None = None
 
-        # Robots. Map frame = Writer spawn; the rescue robots wait at the entrance.
+        # Robots. Map frame = Writer spawn; the rescue robots wait in the home room
+        # (same places as the Gazebo world, tools/arena_world.py).
         self.robots = {
             "writer": Robot("writer", (0.0, 0.0), (0.0, 0.0), "PAUSED", "Ready to explore", at_entrance=False),
-            "executor": Robot("executor", (-2.0, -2.0), (-2.0, -2.0), "READY", "awaiting brief"),
-            "firebot": Robot("firebot", (-2.0, 2.0), (-2.0, 2.0), "READY", "awaiting brief"),
+            "executor": Robot("executor", (0.0, -2.4), (0.0, -2.4), "READY", "awaiting brief"),
+            "firebot": Robot("firebot", (0.4, -6.4), (0.4, -6.4), "READY", "awaiting brief"),
         }
         self.writer = WriterBrain(self)
         self.executors = {rid: ExecutorBrain(self, rid) for rid in ("executor", "firebot")}
@@ -552,7 +562,7 @@ def _move(robot: Robot, distance: float) -> bool:
 
 
 class WriterBrain:
-    """Frontier exploration, event sensing, beacon drops, battery, faults."""
+    """Frontier exploration or the guided video route, event sensing, beacon drops, battery, faults."""
 
     def __init__(self, sim: Simulation) -> None:
         self.sim = sim
@@ -570,6 +580,9 @@ class WriterBrain:
         self.reveal_at = 0.0
         self.recalled = False
         self.hazards: list[tuple[float, float, float]] = []
+        self.route = list(sim.route) if sim.guided else []
+        self.route_index = 0
+        self.on_route = bool(self.route)
 
     # commands
     def set_enabled(self, on: bool) -> tuple[bool, str]:
@@ -616,7 +629,9 @@ class WriterBrain:
             self.robot.path = []
             self.goal = None
 
-    def _start_return(self, why: str) -> None:
+    def _start_return(self, why: str, follow_route: bool = False) -> None:
+        # Battery, recall or a failed route: plan straight home on the known map instead.
+        self.on_route = self.on_route and follow_route
         self.phase = "RETURNING"
         self.reason = why
         self.robot.path = []
@@ -630,7 +645,7 @@ class WriterBrain:
             if self.failed_at is not None and sim.t - self.failed_at > DYING_GASP_S and r.radio_alive:
                 r.radio_alive = False
             return
-        if self.started:
+        if self.started and self.phase != "HOME":   # parked at home after the sortie: no drain
             r.battery.update(dt, r.pose)
             if r.battery.depleted:
                 self.destroy()
@@ -651,6 +666,10 @@ class WriterBrain:
             if r.path and _move(r, self.sim.speed * dt):
                 if self.goal is not None and self.phase == "EXPLORING":
                     self.visited.append(self.goal)
+                if self.on_route and self.goal is not None:
+                    self.route_index += 1
+                    if self.phase == "EXPLORING" and self.route_index >= self.sim.route_return_from:
+                        self._start_return("video route explored", follow_route=True)
                 if self.phase == "RETURNING" and math.dist(r.pose, r.home) <= HOME_TOLERANCE:
                     self.phase = "HOME"
                     sim._note("Writer back at the entrance: sortie complete")
@@ -690,6 +709,13 @@ class WriterBrain:
     def _choose_goal(self) -> None:
         sim, r = self.sim, self.robot
         self.replan_at = sim.t + 1.0
+        if self.on_route and self.phase in ("EXPLORING", "RETURNING"):
+            if self.route_index < len(self.route):
+                # The route is checked wall-free (tests/test_arena.py): drive it straight.
+                self.goal = self.route[self.route_index]
+                r.path = [self.goal]
+                return
+            self.on_route = False   # end of the route: finish with a planned path home
         if self.phase == "RETURNING":
             path = G.plan(sim.known, self._blocked(True), r.pose, r.home)
             if path is None:
@@ -712,7 +738,7 @@ class WriterBrain:
                                  known.origin[1], r.pose[0], r.pose[1], min_cluster=5, blacklist=self.blacklist,
                                  clearance=CLEARANCE, visited=self.visited, min_x=ENTRANCE_X)
         if choice is None:
-            self._start_return("no reachable frontier left - mine mapped")
+            self._start_return("no reachable frontier left - arena mapped")
             return
         _score, gx, gy, _cells = choice
         path = G.plan(known, self._blocked(True), r.pose, (gx, gy))
@@ -735,7 +761,8 @@ class WriterBrain:
         elif self.phase == "RETURNING":
             r.state, r.detail = "RETURNING", f"{self.reason[0].upper()}{self.reason[1:]}; returning to the entrance"
         elif self.enabled:
-            r.state, r.detail = "ONLINE", f"Exploring; {len(self.sim.beacons)} beacons dropped"
+            how = "Following the arena route" if self.on_route else "Exploring"
+            r.state, r.detail = "ONLINE", f"{how}; {len(self.sim.beacons)} beacons dropped"
         else:
             r.state, r.detail = "PAUSED", "Ready to explore" if not self.started else "Paused"
         r.at_entrance = r.state == "HOME"
@@ -764,6 +791,9 @@ class ExecutorBrain:
     def brief(self, targets: list[int], frames: dict[int, BeaconPacket], inherited: G.Grid | None) -> None:
         self.memories = dict(frames)
         self.map = inherited
+        if self.map is not None:
+            # Its own LiDAR scan where it waits: a guided Writer never looks into every bay.
+            G.reveal(self.map, self.sim.truth, self.robot.pose)
         self.targets = list(targets)
         self.index = 0
         self.notes, self.homing, self.failure, self.reached = [], "", "", 0
