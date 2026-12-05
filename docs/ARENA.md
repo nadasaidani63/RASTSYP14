@@ -10,13 +10,18 @@ files read that file, so no number needs to be converted or copied by hand.
 *Arena coordinates in metres, origin at the bottom-left floor corner. Redraw after any change
 with `python3 tools/arena_map.py`.*
 
+The four elements are linked by closed corridors, and the middle of the arena is closed off: no
+robot goes there.
+
 | Zone | Where | In the mission |
 |---|---|---|
-| Home room | bottom left | Both robots start here (left bay); the 5 beacons wait in the right bay. Exits: north door (0.36–0.75 m) and east door |
-| Collapsed building | top left, orange walls | Victim **V01** in its east room. Way in: the south door (0.30–0.75 m) |
-| Collapsed slab | between the building and the fire room | Blocked path **P01**: closes the building's east door and the fire room's west door |
-| Fire room | top right | Fire **F01**. Way in: the south door (2.39–2.82 m) |
-| Victim room | bottom right | Victim **V02**. Way in: the north door (2.28–2.68 m) |
+| Home room | bottom left | Both robots start here (left bay); the 5 beacons wait in the right bay. Only exit: the north door (0.33–0.75 m) |
+| Entry corridor ("stairs") | home room → building | Closed on both sides |
+| Collapsed building (maze) | top left, orange walls | Victim **V01** in its east room. In by the south door, out by the east door onto the slab |
+| Slab passage | building → fire room, along the top | The collapsed slab the robot drives along; rubble on its south edge is the blocked path **P01** |
+| Fire room | top right | Fire **F01**. In from the slab (west door), out by the south door |
+| End corridor | fire room → end room | Closed on both sides |
+| End room | bottom right | Victim **V02** |
 
 The positions come from the arena animation and are good to about ±10 cm. **Measure the
 built arena and correct `arena.yaml`** if a wall or a door is somewhere else; then run

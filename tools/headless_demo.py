@@ -24,21 +24,28 @@ from living_map_radio.mesh import GATEWAY, RadioMesh
 from living_map_radio.model import RFModel
 from living_map_radio.walls import load_walls
 
-ANCHOR = (36.8065, 10.1815, 18.0, -4.0, 0.0)  # lat, lon, heading, gateway map x/y (config/gps_anchor.yaml)
-NAMES = {0: "NAV", 1: "VICTIM", 2: "GAS", 3: "BLOCKED", 4: "FIRE"}
+import yaml  # noqa: E402
 
-# Writer drops along the arena route (simulated map frame, arena at 8:1; config/arena/routes.yaml):
+_anchor = yaml.safe_load((ROOT / "config/gps_anchor.yaml").read_text())
+ANCHOR = (36.8065, 10.1815, 18.0, float(_anchor["map_x"]), float(_anchor["map_y"]))  # lat, lon, heading, gateway map x/y
+NAMES = {0: "NAV", 1: "VICTIM", 2: "GAS", 3: "BLOCKED", 4: "FIRE"}
+_R = [tuple(p) for p in yaml.safe_load((ROOT / "config/arena/routes.yaml").read_text())["sim"]]
+_E = {e["id"]: (e["x"], e["y"]) for e in yaml.safe_load((ROOT / "config/events.yaml").read_text())["events"]}
+
+# Writer drops along the arena video route (simulated map frame, arena at 8:1):
 # (where the Writer stands, flags, event type, event position or None).
 DROPS = [
     ((0.0, 0.0), FLAG_ENTRANCE, 0, None),
-    ((8.4, -2.4), FLAG_SPACING, 0, None),        # corridor towards the building
-    ((14.0, -5.36), 0, 1, (13.6, -6.88)),        # V01 inside the building
-    ((10.4, -11.6), FLAG_SPACING, 0, None),      # open floor under the slab
-    ((14.32, -11.6), 0, 3, (15.6, -11.6)),       # P01: collapsed slab
-    ((10.0, -18.8), FLAG_JUNCTION, 0, None),     # in front of the fire-room door
-    ((15.2, -18.96), 0, 4, (17.36, -19.52)),     # F01 seen from inside the door
-    ((5.6, -17.84), FLAG_SPACING, 0, None),      # in front of the bottom-right room
-    ((1.36, -17.84), 0, 1, (0.24, -17.52)),      # V02
+    (_R[2], FLAG_SPACING, 0, None),        # entry corridor
+    (_R[3], FLAG_JUNCTION, 0, None),       # inside the maze
+    (_R[4], 0, 1, _E["V01"]),              # V01
+    (_R[6], FLAG_SPACING, 0, None),        # east room
+    (_R[8], 0, 3, _E["P01"]),              # P01 on the slab passage
+    (_R[9], FLAG_JUNCTION, 0, None),       # fire-room door
+    (_R[10], 0, 4, _E["F01"]),             # F01
+    (_R[12], FLAG_SPACING, 0, None),       # fire-room south door
+    (_R[13], FLAG_SPACING, 0, None),       # end corridor
+    (_R[14], 0, 1, _E["V02"]),             # V02 in the end room
 ]
 
 

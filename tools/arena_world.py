@@ -103,6 +103,10 @@ def world_sdf(arena: dict) -> str:
         # Named wall_* so it also attenuates the simulated radio, like the rock walls.
         parts.append(_box(f"wall_{name}", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.45,
                           abs(b[0] - a[0]), abs(b[1] - a[1]), 0.9, ".33 .32 .30"))
+    for name, (x0, y0, x1, y1) in AL.walkways(arena):
+        a, b = world(frame, x0, y0), world(frame, x1, y1)
+        parts.append(_box(f"walkway_{name}", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.06,
+                          abs(b[0] - a[0]), abs(b[1] - a[1]), 0.02, ".30 .29 .28", collide=False))
     for e in arena["events"]:
         x, y = world(frame, e["x"], e["y"])
         if e["type"] == "VICTIM":

@@ -96,4 +96,9 @@ def segments(arena: dict) -> list[tuple[str, tuple[float, float, float, float]]]
 
 
 def obstacles(arena: dict) -> list[tuple[str, tuple[float, float, float, float]]]:
-    return [(name, tuple(float(v) for v in box)) for name, box in arena.get("obstacles", {}).items()]
+    return [(name, tuple(float(v) for v in box)) for name, box in (arena.get("obstacles") or {}).items()]
+
+
+def walkways(arena: dict) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Floor marks (the collapsed slab the robot drives along): drawn, never obstacles."""
+    return [(name, tuple(float(v) for v in box)) for name, box in (arena.get("walkways") or {}).items()]

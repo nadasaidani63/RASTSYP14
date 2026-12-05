@@ -1,22 +1,22 @@
 [
  {
   "outcome": "destroyed",
-  "complete_s": 169.09999999999462,
-  "end_s": 187.69999999999357,
+  "complete_s": 159.29999999999518,
+  "end_s": 197.699999999993,
   "resolved": 3,
   "phase": "COMPLETE"
  },
  {
   "outcome": "stuck",
-  "complete_s": 169.09999999999462,
-  "end_s": 187.69999999999357,
+  "complete_s": 159.29999999999518,
+  "end_s": 197.699999999993,
   "resolved": 3,
   "phase": "COMPLETE"
  },
  {
   "outcome": "return",
-  "complete_s": 178.99999999999406,
-  "end_s": 197.799999999993,
+  "complete_s": 202.09999999999275,
+  "end_s": 240.59999999999056,
   "resolved": 3,
   "phase": "COMPLETE"
  }

@@ -24,7 +24,8 @@ spec = importlib.util.spec_from_file_location("arena_layout", ROOT / "src/living
 AL = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(AL)
 
-WALL = {"home_room": "#6b7280", "building": "#d9640f", "fire_room": "#6b7280", "victim_room": "#6b7280"}
+WALL = {"home_room": "#6b7280", "building": "#d9640f", "fire_room": "#6b7280", "victim_room": "#6b7280",
+        "entry_corridor": "#6b7280", "end_corridor": "#6b7280", "slab_passage": "#6b7280"}
 EVENT = {"VICTIM": ("#16a34a", "Victim"), "FIRE": ("#dc2626", "Fire"),
          "BLOCKED_PATH": ("#a16207", "Blocked path"), "GAS_HAZARD": ("#9333ea", "Gas")}
 
@@ -39,6 +40,16 @@ def draw(arena: dict, out: Path) -> None:
         ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor="#78716c", edgecolor="#44403c", hatch="//"))
         ax.text((x0 + x1) / 2, (y0 + y1) / 2, name.replace("_", " "), ha="center", va="center", fontsize=8,
                 color="white", weight="bold")
+    for name, (x0, y0, x1, y1) in AL.walkways(arena):
+        ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor="#d6d3d1", edgecolor="#78716c", hatch=".."))
+        ax.text((x0 + x1) / 2, (y0 + y1) / 2 + 0.07, name.replace("_", " "), ha="center", va="center", fontsize=7,
+                color="#44403c")
+    # Closed-off middle of the arena: no robot goes there.
+    ax.text(1.65, 1.25, "closed off", ha="center", va="center", fontsize=9, color="#9ca3af", style="italic")
+    route = [(arena["writer_start"]["x"], arena["writer_start"]["y"])] + [tuple(p) for p in arena["video_route"]["points"]]
+    ret = int(arena["video_route"]["return_from"])
+    ax.plot([p[0] for p in route[:ret + 1]], [p[1] for p in route[:ret + 1]], color="#2563eb", lw=1.4, ls="-",
+            alpha=0.7, label="Writer route")
     seen = set()
     for e in arena["events"]:
         color, label = EVENT[e["type"]]
