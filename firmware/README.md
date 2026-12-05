@@ -9,6 +9,7 @@ the [implementation guide](../docs/IMPLEMENTATION_GUIDE.md) (steps 1 to 3).
 | Any new board (wiring check first) | — | `lora_network/ready_to_upload/radio_check/radio_check.ino` | — | 115200 |
 | Writer robot ESP32 | 1 | `robot_esp32/robot_esp32.ino` | `robot_config.h`: `#define ROBOT_IS_WRITER 1` | 921600 |
 | Executor robot ESP32 | 1 | `robot_esp32/robot_esp32.ino` | `robot_config.h`: `#define ROBOT_IS_WRITER 0` | 921600 |
+| Executor scanner ESP32 | 1 | `scanner_esp32/scanner_esp32.ino` | — | 115200 |
 | Beacon | 5 | `lora_network/ready_to_upload/beacon/beacon.ino` | — | 115200 |
 | Gateway dongle (with GPS) | 1 | `lora_network/ready_to_upload/dongle/dongle.ino` | — | 115200 |
 
@@ -22,7 +23,7 @@ Raspberry Pi link.
 | Board package **esp32 by Espressif (3.x)** | every board |
 | **LoRa** by Sandeep Mistry (0.8.0) | every board |
 | **DHT sensor library** by Adafruit | Writer |
-| **Adafruit_VL53L0X** by Adafruit, **ESP32Servo** | Executor (ToF scanner) |
+| **Adafruit_VL53L0X** by Adafruit, **ESP32Servo** | Executor scanner ESP32 |
 
 ## Folder layout
 
@@ -30,8 +31,10 @@ Raspberry Pi link.
 firmware/
 ├── robot_esp32/          Robot ESP32 (Writer and Executor): LoRa, LD06 LiDAR or ToF scanner,
 │   ├── robot_config.h      encoders, HC-SR04, MPU-6050, MQ2, DHT22. All pins and switches here.
-│   ├── my_scanner.cpp      Executor ToF scanner (3 x VL53L0X on a servo): your own code
+│   ├── my_scanner.cpp      ToF scanner on this board (only with SCANNER_TOF)
 │   └── ...                 + copies of the shared radio files (kept identical by a test)
+├── scanner_esp32/        Executor ToF scanner on its own ESP32 (3 x VL53L0X on a servo):
+│                           prints "S" lines to the robot ESP32 (GPIO17 -> GPIO16)
 └── lora_network/         Beacons and gateway dongle
     ├── lib/                SHARED SOURCE: radio settings, 33-byte frame, radio driver, messages
     ├── firmware/           SOURCE of each program (beacon, dongle, radio_check)

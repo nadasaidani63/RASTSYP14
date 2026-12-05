@@ -11,7 +11,8 @@
 // ESP32 pin map (both robots):
 //   UART0 1/3 -> Pi | LoRa 5 18 19 23 14 26 | I2C SDA 21 SCL 22 (MPU6050, VL53L0X)
 //   encoders: left 32, right 36 | ultrasonic: TRIG 2, ECHO 35
-//   LD06: RX 16, motor 17 | ToF scanner: servo 13, XSHUT 25 33 15
+//   LD06: RX 16, motor 17 | ToF scanner on this board: servo 13, XSHUT 25 33 15
+//   ToF scanner on its own ESP32 (Executor default): link RX 16 only
 //   Writer payload: MQ2 AO 34, MQ2 DO 27, DHT22 4 | battery divider (optional): 39
 #pragma once
 
@@ -58,9 +59,16 @@ const unsigned long IMU_CALIBRATION_MS = 1500; // robot must stand still at powe
 // Both produce the same "L <hex>" LD06 packets, so the Pi side is identical.
 #define SCANNER_LD06 1
 #define SCANNER_TOF  2
+#define SCANNER_TOF_REMOTE 3   // the ToF scanner on its own ESP32 (firmware/scanner_esp32)
 #ifndef SCANNER
-#define SCANNER (ROBOT_IS_WRITER ? SCANNER_LD06 : SCANNER_TOF)
+#define SCANNER (ROBOT_IS_WRITER ? SCANNER_LD06 : SCANNER_TOF_REMOTE)
 #endif
+
+// SCANNER_TOF_REMOTE: scanner ESP32 GPIO17 (TX2) -> this board's GPIO16 (RX2), common GND.
+// Its "S ..." lines are passed to the Pi unchanged.
+#define TOF_REMOTE_ENABLED (SCANNER == SCANNER_TOF_REMOTE)
+const int  PIN_SCANNER_LINK_RX = 16;
+const long SCANNER_LINK_BAUD = 115200;
 
 // 5a. LD06 LiDAR - TX of the LiDAR -> level shifter -> GPIO16 (UART2 RX), motor_en -> GPIO17
 // Default parser: LDROBOT LD06 / LD19 (230400 baud, 47-byte packets, CRC8).
@@ -77,7 +85,7 @@ const long LIDAR_BAUD = 230400;
 const int  LIDAR_MOTOR_ON_LEVEL = 0;   // 0 = LOW, 1 = HIGH
 
 // 5b. ToF scanner: 3 x VL53L0X (I2C 21/22, 3V3) on one servo horn, 120 degrees apart.
-// The scanner code is YOURS: my_scanner.cpp (a starter is provided). It must print one line
+// SCANNER_TOF wires the scanner to THIS board and runs my_scanner.cpp. It must print one line
 // per servo position, "S <servo_deg> <mm_1> <mm_2> <mm_3>" (0 = no return); the Pi turns
 // the sweeps into /executor/scan. Where each sensor points is set on the Pi side
 // (config/hardware/executor.yaml: tof_servo_start_deg, tof_mount_deg, tof_sweep_sign).

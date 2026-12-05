@@ -104,6 +104,18 @@ def test_scanner_code_is_the_users_file():
     assert 'Serial.printf("S %d %d %d %d' in mine
 
 
+def test_scanner_esp32_matches_robot_config():
+    """The separate scanner ESP32 must sweep exactly like robot_config.h (and so executor.yaml)."""
+    sketch = (ROOT / "firmware" / "scanner_esp32" / "scanner_esp32.ino").read_text(encoding="utf-8")
+    for name in ("SCAN_SERVO_MIN", "SCAN_SERVO_MAX", "SCAN_STEP_DEG", "TOF_MAX_MM", "PIN_SCAN_SERVO"):
+        m = re.search(rf"const\s+(?:unsigned\s+long|int)\s+{name}\s*=\s*(-?\d+)", sketch)
+        assert m and int(m.group(1)) == fw_int(name), name
+    baud = re.search(r"const long LINK_BAUD = (\d+);", sketch).group(1)
+    assert f"const long SCANNER_LINK_BAUD = {baud};" in FIRMWARE
+    assert 'snprintf(out, sizeof(out), "S %d %d %d %d"' in sketch
+    assert "#define SCANNER (ROBOT_IS_WRITER ? SCANNER_LD06 : SCANNER_TOF_REMOTE)" in FIRMWARE
+
+
 def test_imu_and_encoders_match_the_parts_list():
     writer = hw("writer")["base_driver"]["ros__parameters"]
     executor = hw("executor")["base_driver"]["ros__parameters"]

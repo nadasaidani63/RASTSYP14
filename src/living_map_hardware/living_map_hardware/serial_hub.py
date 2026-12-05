@@ -43,7 +43,7 @@ class SerialHub(Node):
         self.declare_parameter("lidar_bins", 450)
         self.declare_parameter("lidar_range_max_m", 12.0)
         self.declare_parameter("lidar_min_intensity", 10)
-        # ToF scanner (your my_scanner.cpp): where each sensor points, see tof_scan.py
+        # ToF scanner (firmware/scanner_esp32): where each sensor points, see tof_scan.py
         self.declare_parameter("tof_servo_start_deg", 30.0)
         self.declare_parameter("tof_mount_deg", [0.0, 120.0, 240.0])
         self.declare_parameter("tof_sweep_sign", 1)

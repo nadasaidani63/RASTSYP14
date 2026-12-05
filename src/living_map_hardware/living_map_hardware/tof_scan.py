@@ -1,7 +1,7 @@
 """ToF scanner lines -> 360 degree scans (pure Python, no ROS).
 
-The Executor's robot ESP32 runs your scanner code (firmware/robot_esp32/my_scanner.cpp),
-which prints one line per servo position:
+The Executor's scanner ESP32 (firmware/scanner_esp32) prints one line per servo position,
+which the robot ESP32 passes to the Pi:
 
     S <servo_deg> <mm_1> <mm_2> <mm_3>        (mm = 0: no return)
 

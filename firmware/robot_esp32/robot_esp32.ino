@@ -4,8 +4,10 @@
 //   1. LoRa dongle      same protocol as the gateway dongle: "TX <hex>" / "OK" / "RX <rssi> <snr> <hex>"
 //   2. IMU              MPU6050 -> "IMU ax ay az gx gy gz" (m/s^2, rad/s), 50 Hz (if fitted)
 //   3. Range scanner    Writer: LD06 LiDAR packets (CRC8 checked) -> "L <hex>"
-//                       Executor: YOUR ToF scanner code in my_scanner.cpp (3 x VL53L0X on a servo)
-//                       -> "S <servo_deg> <mm_1> <mm_2> <mm_3>" (see my_scanner.h)
+//                       Executor: ToF scanner (3 x VL53L0X on a servo) on its own ESP32
+//                       (firmware/scanner_esp32), whose "S <servo_deg> <mm_1> <mm_2> <mm_3>" lines
+//                       arrive on UART2 (GPIO16) and are passed on; or, with SCANNER_TOF,
+//                       my_scanner.cpp on this board
 //   4. Encoders         two optical track encoders (PCNT) -> "ENC <left> <right> <esp_ms>"
 //   5. Ultrasonic       HC-SR04 front distance -> "US <metres>"
 //   6. Writer payload   gas (MQ2), DHT22 (temperature, humidity, fire from heat), optional
@@ -218,6 +220,51 @@ static void lidarTick() {
 
 // ------------------------------------------------------------------ ToF scanner
 // The scanner is YOUR code: my_scanner.cpp (myScannerBegin / myScannerTick, see my_scanner.h).
+
+// ------------------------------------------------------------------ ToF scanner on its own ESP32
+#if TOF_REMOTE_ENABLED
+HardwareSerial ScannerSerial(2);
+char scanLine[64];
+size_t scanLen = 0;
+bool scanSkip = false;
+unsigned long scanLines = 0, lastScanLineMs = 0, lastScanWarnMs = 0;
+
+static void scannerLinkBegin() {
+  ScannerSerial.setRxBufferSize(1024);
+  ScannerSerial.begin(SCANNER_LINK_BAUD, SERIAL_8N1, PIN_SCANNER_LINK_RX, -1);
+  Serial.println("# scanner link ready (UART2)");
+}
+
+static void scannerLinkTick(unsigned long now) {
+  while (ScannerSerial.available() > 0) {
+    char c = (char)ScannerSerial.read();
+    if (c == '\n' || c == '\r') {
+      if (!scanSkip && scanLen > 0) {
+        scanLine[scanLen] = '\0';
+        if (scanLine[0] == 'S' && scanLine[1] == ' ') {
+          Serial.println(scanLine);
+          scanLines++;
+          lastScanLineMs = now;
+        } else if (scanLine[0] == '#' || strncmp(scanLine, "ERR ", 4) == 0) {
+          // sent as a comment: a bare "ERR" would look like a LoRa error to the Pi
+          Serial.print("# scanner: ");
+          Serial.println(scanLine);
+        }
+      }
+      scanLen = 0;
+      scanSkip = false;
+    } else if (scanLen + 1 < sizeof(scanLine)) {
+      scanLine[scanLen++] = c;
+    } else {
+      scanSkip = true;
+    }
+  }
+  if (now - lastScanLineMs > 3000 && now - lastScanWarnMs > 5000) {
+    lastScanWarnMs = now;
+    Serial.println("# scanner silent: check its power, TX2 -> GPIO16 and the common GND");
+  }
+}
+#endif
 
 // ------------------------------------------------------------------ ultrasonic HC-SR04 (front)
 #if ULTRASONIC_ENABLED
@@ -479,6 +526,9 @@ static void handleLine(char* text) {
 #if TOF_SCANNER_ENABLED
     Serial.print(" tof_scanner=my_scanner");
 #endif
+#if TOF_REMOTE_ENABLED
+    Serial.printf(" tof_scanner=remote scan_lines=%lu", scanLines);
+#endif
 #if ULTRASONIC_ENABLED
     Serial.print(" ultrasonic=1");
 #endif
@@ -538,6 +588,9 @@ void setup() {
 #if TOF_SCANNER_ENABLED
   myScannerBegin();                               // your scanner (after Wire.begin: shared I2C bus)
 #endif
+#if TOF_REMOTE_ENABLED
+  scannerLinkBegin();
+#endif
 #if ULTRASONIC_ENABLED
   usBegin();
 #endif
@@ -562,6 +615,9 @@ void loop() {
 #endif
 #if TOF_SCANNER_ENABLED
   myScannerTick(now);                             // must return quickly: no delay() inside
+#endif
+#if TOF_REMOTE_ENABLED
+  scannerLinkTick(now);
 #endif
 #if ULTRASONIC_ENABLED
   usTick(now);

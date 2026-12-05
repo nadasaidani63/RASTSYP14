@@ -7,8 +7,8 @@
 
 | Metric | Value |
 |---|---|
-| Collected | 526 |
-| Passed | 515 |
+| Collected | 527 |
+| Passed | 516 |
 | Skipped | 11 (Writer node and ROS serialization tests that need `rclpy` / `ament_index_python`; they run on a ROS 2 machine) |
 | Failed | 0 |
 | Duration | ~30 s (the standalone end-to-end missions take most of it) |

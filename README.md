@@ -21,7 +21,8 @@ inherited map and memories, acts on each target and writes the result back into 
 |---|---|
 | **Build and run the physical prototype** | [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md): parts, wiring, flashing, setup, bench tests, calibration, mission run, acceptance checklist |
 | **Set up the demonstration arena** (3 m × 3 m map, robot start positions) | [docs/ARENA.md](docs/ARENA.md) |
-| **Flash the ESP32 boards** (robots, beacons, gateway dongle) | [firmware/README.md](firmware/README.md): which sketch goes on which board |
+| **Wire the robots** (Pi, ESP32s, sensors, power) | [Wiring at a glance](#wiring-at-a-glance) below, then [implementation guide, step 1](docs/IMPLEMENTATION_GUIDE.md#step-1-wire-the-robots) |
+| **Flash the ESP32 boards** (robots, scanner, beacons, gateway dongle) | [firmware/README.md](firmware/README.md): which sketch goes on which board |
 | **Run the full simulation** (Gazebo, ROS 2) | [docs/SIMULATION_GUIDE.md](docs/SIMULATION_GUIDE.md) |
 | **See the system without ROS** | [Run it without ROS](#without-ros) below |
 | **Follow a live demonstration** | [docs/DEMONSTRATION.md](docs/DEMONSTRATION.md) |
@@ -35,7 +36,7 @@ inherited map and memories, acts on each target and writes the result back into 
 | Unit | Hardware | Software that runs on it |
 |---|---|---|
 | **Writer robot** | 2 motors + L298N + 2 optical fork encoders, Raspberry Pi 4 Model B + Pi Camera, ESP32 + LoRa, LD06 LiDAR, HC-SR04 ultrasonic, MQ2 gas, DHT22 temperature/humidity (also detects fire by heat), 2200 mAh battery | SLAM Toolbox, Nav2, frontier exploration, beacon placement, event fusion, YOLO victim detection (Pi Camera) |
-| **Executor robot** | Same base (2 motors, L298N, 2 encoders, Raspberry Pi 4 Model B, ESP32 + LoRa, 2200 mAh battery); scanner made of 3 VL53L0X time-of-flight sensors on a servo; MPU-6050; HC-SR04 | AMCL in the Writer's map, Nav2, mission execution, beacon write-back |
+| **Executor robot** | Same base (2 motors, L298N, 2 encoders, Raspberry Pi 4 Model B, ESP32 + LoRa, 2200 mAh battery); scanner made of 3 VL53L0X time-of-flight sensors on a servo, driven by its own ESP32; MPU-6050; HC-SR04 | AMCL in the Writer's map, Nav2, mission execution, beacon write-back |
 | **5 beacons** | ESP32 + LoRa + small battery, on perforated boards | Store memories, advertise and relay them (mesh) |
 | **Gateway** | Laptop + LoRa USB dongle (ESP32 + LoRa) with the GY-NEO6MV2 GPS | Receives memories, map → GPS conversion, store-and-forward uplink |
 | **Command post** | Ubuntu laptop | Mission dispatch, live dashboard, E-STOP and recall |
@@ -47,14 +48,48 @@ The decision-making software is the same in simulation and on the robots. Only t
 touches the world changes (Gazebo ↔ motor/sensor drivers, simulated radio ↔ real LoRa). The
 table at the top of the [implementation guide](docs/IMPLEMENTATION_GUIDE.md) lists each swap.
 
+### Wiring at a glance
+
+```
+                                   ┌──────── Raspberry Pi 4 ────────┐
+ scanner ESP32 (Executor only)     │ GPIO4/17/27 ─► L298N ENA/IN1/IN2 ─► left motor
+ 3 x VL53L0X + servo               │ GPIO24/22/23 ─► L298N ENB/IN3/IN4 ─► right motor
+   IO17 TX2 ──► IO16 RX2           │                                │
+                robot ESP32 TX0 ──►│ GPIO15 RXD (pin 10)            │
+                robot ESP32 RX0 ◄──│ GPIO14 TXD (pin 8)   921600 baud
+                GND ───────────────│ GND (pin 6)                    │
+                                   └────────────────────────────────┘
+```
+
+| Board | Pins |
+|---|---|
+| **Robot ESP32** (both robots) | LoRa Ra-02: NSS 5, SCK 18, MISO 19, MOSI 23, RST 14, DIO0 26 · encoders: left 32, right 36 · HC-SR04: TRIG 2, ECHO 35 (through a divider) |
+| Robot ESP32, Writer only | LD06: TX → 16, PWM → 17 · MQ2: AO → 34, DO → 27 (through dividers) · DHT22 → 4 |
+| Robot ESP32, Executor only | MPU-6050: SDA 21, SCL 22 · scanner link: RX2 16 ← scanner ESP32 IO17 |
+| **Scanner ESP32** (Executor) | 3 × VL53L0X: SDA 21, SCL 22, XSHUT 25 / 33 / 15 · servo signal 13 (own 5 V supply) · link TX2 17 |
+| **Beacons, gateway dongle** | Ra-02 on the same pins as the robot ESP32 · dongle GPS: TX → 16, RX → 17 |
+
+All grounds are shared; the Ra-02 and every sensor output to an ESP32 stay at 3.3 V.
+Full tables, power and checks: [implementation guide, steps 1–3](docs/IMPLEMENTATION_GUIDE.md#step-1-wire-the-robots).
+
+| Board | Flash this sketch |
+|---|---|
+| Writer ESP32 | `firmware/robot_esp32/` with `ROBOT_IS_WRITER 1` |
+| Executor ESP32 | `firmware/robot_esp32/` with `ROBOT_IS_WRITER 0` |
+| Executor scanner ESP32 | `firmware/scanner_esp32/` |
+| Beacons ×5 | `firmware/lora_network/ready_to_upload/beacon/` |
+| Gateway dongle | `firmware/lora_network/ready_to_upload/dongle/` |
+
 ### Demonstration arena
 
-The prototype runs in a 3 m × 3 m arena. Writer and Executor start side by side behind the
-entrance line, with the 5 beacons ready to be placed. The arena holds two victims (V01, V02),
+The prototype runs in a 3 m × 3 m arena: a collapsed building (maze), a fire room, a victim
+room and a home room, linked by closed corridors. Writer and Executor start side by side in the
+home room, with the 5 beacons ready to be placed. The arena holds two victims (V01, V02),
 one fire (F01) and a blocked path under a collapsed slab (P01); the blue line is the Writer's
-planned exploration route.
+route. Its whole layout is one file, [`config/arena/arena.yaml`](config/arena/arena.yaml), used by
+the real robots, Gazebo, the ROS-free simulator and the dashboard ([details](docs/ARENA.md)).
 
-![Demonstration arena, 3 m by 3 m: Writer and Executor at the entrance, victims V01 and V02, fire F01, blocked path P01 and the Writer route](docs/diagrams/arena_map.png)
+![Demonstration arena, 3 m by 3 m: Writer and Executor in the home room, victims V01 and V02, fire F01, blocked path P01 and the Writer route](docs/figures/arena.png)
 
 ## Mission workflow
 
@@ -121,7 +156,7 @@ The return run on the arena, north up like the arena video:
 
 ![Return run on the arena: walls, beacons, resolved victims and fire, and each robot's retained route](docs/diagrams/mission_maps.svg)
 
-**Automated tests:** 515 pass and 11 are skipped when ROS is absent. They cover:
+**Automated tests:** 516 pass and 11 are skipped when ROS is absent. They cover:
 
 - **Protocol and memory:** encoding, aging, placement and persistence.
 - **Radio and links:** the RF mesh, the LoRa link and the uplink.
@@ -150,6 +185,10 @@ Follow [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md) step by step
 Use Ubuntu 24.04, ROS 2 Jazzy and Gazebo Harmonic with a working OpenGL desktop. The suggested
 machine has 8 CPU cores and 16 GB of RAM. Installation details are in
 [docs/SIMULATION_GUIDE.md](docs/SIMULATION_GUIDE.md).
+
+Gazebo runs the same arena, built at 8:1 (24 m × 24 m) because the simulated robots are bigger
+than the real ones (`src/living_map_sim/worlds/arena.sdf`, generated from `arena.yaml` by
+`python3 tools/arena_world.py`).
 
 ```bash
 ./scripts/bootstrap.sh     # install dependencies once
@@ -217,9 +256,11 @@ All limits are listed in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 | `src/living_map_sim`, `src/living_map_bringup` | Robot models, arena world, simulation and hardware launch files |
 | `src/living_map_standalone` | ROS-free simulator behind `tools/standalone.py` |
 | `firmware/` | [What to flash on each board](firmware/README.md) |
-| `firmware/robot_esp32` | Robot ESP32: LD06 LiDAR (Writer) or ToF scanner (Executor), IMU, encoders, ultrasonic, gas and heat sensors, LoRa |
+| `firmware/robot_esp32` | Robot ESP32: LD06 LiDAR (Writer) or relay of the ToF scanner (Executor), IMU, encoders, ultrasonic, gas and heat sensors, LoRa |
+| `firmware/scanner_esp32` | Executor ToF scanner on its own ESP32: 3 VL53L0X on a servo |
 | `firmware/lora_network` | Beacon and gateway dongle firmware, shared radio configuration |
 | `config/` | Simulation parameters; `config/hardware/` for the prototype; `config/arena/` for the demonstration arena |
-| `tests/`, `tools/`, `scripts/` | Automated test suite, standalone tools, setup and run commands |
+| `tests/`, `tools/`, `scripts/` | Automated test suite, standalone and arena tools, setup and run commands |
+| `docker/` | ROS 2 Jazzy in Docker, for robots running Raspberry Pi OS |
 | `patches/`, `tests/native/` | Opt-in SLAM Toolbox grid-extent fix and native C++ checks ([Writer validation](docs/writer_validation.md)) |
 | `docs/` | Implementation and simulation guides, technical documents, team map, figures and recorded evidence |
