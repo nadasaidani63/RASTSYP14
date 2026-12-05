@@ -32,7 +32,7 @@ In simulation, events (victims, gas, fire) are detected using configured Gazebo 
 the `living_map_events` node publishes `DetectedEvent` messages when a robot enters a zone.
 On the prototype, `event_fusion` builds the same messages from the MQ2 gas sensor, the DHT22
 temperature (fire by heat: only near the source, and slowly) and the LiDAR. Victims are detected
-with YOLO only if a camera is fitted (none is in the parts list). The thresholds, and the victim
+with YOLO on the Writer's Pi Camera, about 2 images per second on a Pi 4. The thresholds, and the victim
 distance estimated from the camera box, are approximations to calibrate on site. Beacons are
 placed by hand where the Writer asks (no dispenser).
 

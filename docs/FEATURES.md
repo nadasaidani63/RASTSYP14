@@ -197,7 +197,7 @@
 | Speed control | Per-side PI loop with feed-forward and anti-windup when encoders are fresh; open loop otherwise |
 | Ultrasonic front stop | HC-SR04 on each robot (`/<robot>/ultrasonic`): forward speed is slowed below 0.35 m and cut below 0.15 m, independently of Nav2 |
 | Event fusion | `event_fusion` turns MQ2 gas, DHT22 heat (fire), victim detections and the scanner into the same `DetectedEvent` messages the simulation uses |
-| Victim camera (optional) | `victim_camera` runs YOLO on a Pi camera or USB webcam if one is fitted, with multi-frame voting and posture estimation |
+| Victim camera | `victim_camera` runs YOLO person detection on the Writer's Raspberry Pi with the Pi Camera (libcamera/GStreamer; a USB webcam also works), with 3-of-5 frame voting and posture estimation |
 | Manual beacon placement | No dispenser: the Writer publishes where each beacon goes on `writer/beacon_drop_result`; a teammate places it and the LoRa WRITE is repeated until the beacon confirms |
 | Hardware launch files | `hw_writer`, `hw_executor`, `hw_gateway`, `hw_command_post`: Nav2 and SLAM parameters generated from `config/hardware/platform.yaml` (footprint, speeds, rates) |
 | Executor localization | AMCL in the Writer's inherited map |

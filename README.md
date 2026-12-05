@@ -31,14 +31,14 @@ inherited map and memories, acts on each target and writes the result back into 
 
 | Unit | Hardware | Software that runs on it |
 |---|---|---|
-| **Writer robot** | 2 motors + L298N + 2 optical fork encoders, Raspberry Pi 4 Model B, ESP32 + LoRa, LD06 LiDAR, HC-SR04 ultrasonic, MQ2 gas, DHT22 temperature/humidity (also detects fire by heat), 2200 mAh battery | SLAM Toolbox, Nav2, frontier exploration, beacon placement, event fusion |
+| **Writer robot** | 2 motors + L298N + 2 optical fork encoders, Raspberry Pi 4 Model B + Pi Camera, ESP32 + LoRa, LD06 LiDAR, HC-SR04 ultrasonic, MQ2 gas, DHT22 temperature/humidity (also detects fire by heat), 2200 mAh battery | SLAM Toolbox, Nav2, frontier exploration, beacon placement, event fusion, YOLO victim detection (Pi Camera) |
 | **Executor robot** | Same base (2 motors, L298N, 2 encoders, Raspberry Pi 4 Model B, ESP32 + LoRa, 2200 mAh battery); scanner made of 3 VL53L0X time-of-flight sensors on a servo; MPU-6050; HC-SR04 | AMCL in the Writer's map, Nav2, mission execution, beacon write-back |
 | **5 beacons** | ESP32 + LoRa + small battery, on perforated boards | Store memories, advertise and relay them (mesh) |
 | **Gateway** | Laptop + LoRa USB dongle (ESP32 + LoRa) with the GY-NEO6MV2 GPS | Receives memories, map → GPS conversion, store-and-forward uplink |
 | **Command post** | Ubuntu laptop | Mission dispatch, live dashboard, E-STOP and recall |
 
-No camera is in the parts list: victim detection (YOLO) runs only if one is added. Beacons are
-placed by hand where the Writer asks, since there is no dispenser.
+Victims are detected on the Writer's Raspberry Pi: the Pi Camera feeds a YOLO person detector
+(`victim_camera`). Beacons are placed by hand where the Writer asks, since there is no dispenser.
 
 The decision-making software is the same in simulation and on the robots. Only the layer that
 touches the world changes (Gazebo ↔ motor/sensor drivers, simulated radio ↔ real LoRa). The
@@ -117,7 +117,7 @@ resolved events, with both Executor robots back at the entrance:
 
 ![Recorded Gazebo simulation mission separated into Writer memory, fire response and victim rescue, using the 5 October snapshot](docs/diagrams/mission_maps.svg)
 
-**Automated tests:** 424 pass and 11 are skipped when ROS is absent. They cover:
+**Automated tests:** 428 pass and 11 are skipped when ROS is absent. They cover:
 
 - **Protocol and memory:** encoding, aging, placement and persistence.
 - **Radio and links:** the RF mesh, the LoRa link and the uplink.

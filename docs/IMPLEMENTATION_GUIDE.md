@@ -13,7 +13,7 @@ layer that touches the world changes:
 | Robot motion and odometry | Gazebo physics | `base_driver` (L298N + optical encoders, + gyro on the Executor) |
 | Range scanning | Gazebo LiDAR | Writer: LD06 LiDAR · Executor: ToF scanner (3 × VL53L0X on a servo, your `my_scanner.cpp`), turned into the same `/executor/scan` |
 | Front safety | — | HC-SR04 ultrasonic on each robot: forward motion stops near an obstacle |
-| Event detection (victim, gas, fire, blocked path) | event zones in `config/events.yaml` | `event_fusion`: MQ2 gas, DHT22 heat (fire), LiDAR (blocked path); victims with a camera (`victim_camera`, optional) |
+| Event detection (victim, gas, fire, blocked path) | event zones in `config/events.yaml` | `event_fusion`: MQ2 gas, DHT22 heat (fire), LiDAR (blocked path); victims with the Pi Camera and YOLO on the Writer's Pi (`victim_camera`) |
 | Beacon drop | instantaneous | placed by hand where the Writer asks, then written by LoRa and confirmed by the beacon (`lora_bridge`) |
 | Radio mesh | `living_map_radio` model | real LoRa beacons + `lora_bridge` on every machine |
 | Gateway ↔ command post link | `living_map_link_sim` | `living_map_uplink` (TCP, store and forward) |
@@ -61,6 +61,7 @@ layer that touches the world changes:
 | HC-SR04 ultrasonic | 2 | one per robot (front) |
 | MQ2 gas sensor | 1 | Writer |
 | DHT22 temperature and humidity | 1 | Writer (also detects fire by heat) |
+| Raspberry Pi Camera Module (CSI ribbon) | 1 | Writer (victim detection) |
 | GPS GY-NEO6MV2 (u-blox NEO-6M) | 1 | gateway dongle |
 | Battery 2200 mAh | 2 | one per robot |
 | Small battery | 5 | one per beacon |
@@ -73,9 +74,6 @@ Also needed for each robot: a 5 V 3 A step-down (buck) converter for the Pi, a c
 wires. The 2200 mAh packs are assumed to be **3S LiPo (11.1 V)**; for 2S packs see Step 1.1.
 
 **Not in the parts list (optional):**
-- **Camera:** needed for victim detection. With a Pi Camera Module 3 or a USB webcam on the
-  Writer, `victim_camera` detects people with YOLO. Without one, launch the Writer with
-  `camera:=false`: gas, fire and blocked-path events still work, but victims are not detected.
 - **IR flame sensor:** fire is detected from the DHT22 temperature instead.
 - **Beacon dispenser servo:** beacons are placed by hand where the Writer asks (Step 8).
 
@@ -83,7 +81,7 @@ wires. The 2200 mAh packs are assumed to be **3S LiPo (11.1 V)**; for 2S packs s
 
 | Unit | Parts |
 |---|---|
-| **Writer robot** | Pi 4 · ESP32 + Ra-02 · LD06 LiDAR · HC-SR04 · MQ2 · DHT22 · 2 motors + 2 encoders · 1 L298N · 2200 mAh pack · 5 V buck |
+| **Writer robot** | Pi 4 · Pi Camera · ESP32 + Ra-02 · LD06 LiDAR · HC-SR04 · MQ2 · DHT22 · 2 motors + 2 encoders · 1 L298N · 2200 mAh pack · 5 V buck |
 | **Executor robot** | Pi 4 · ESP32 + Ra-02 · ToF scanner (3 × VL53L0X on a servo) · MPU-6050 · HC-SR04 · 2 motors + 2 encoders · 1 L298N · 2200 mAh pack · 5 V buck |
 | **Beacons ×5** | ESP32 + Ra-02 + antenna + small battery, on a perforated board |
 | **Gateway** | ESP32 + Ra-02 dongle on the laptop's USB + NEO-6M GPS |
@@ -171,11 +169,19 @@ the sensors anticlockwise).
 `IMU_ENABLED` chooses where the MPU-6050 is. Then update `use_imu_yaw`, `lidar_bins` and
 `lidar_range_max_m` in `config/hardware/<robot>.yaml`.
 
-### 1.5 Camera (Writer, optional)
+### 1.5 Pi Camera (Writer, victim detection)
 
-A Pi Camera Module 3 on the CSI ribbon (`victim_camera` `source: libcamera`) or a USB webcam
-(`source: "0"` and its field of view in `config/hardware/writer.yaml`). Without a camera, launch
-the Writer with `camera:=false`.
+The camera is read by the **Writer's Raspberry Pi**, not by the ESP32: `victim_camera` runs YOLO
+person detection on the Pi and publishes each confirmed person on `/writer/victims`;
+`event_fusion` turns it into a VICTIM event, and the Writer asks for a beacon there.
+
+- Plug the ribbon into the Pi 4's **CAMERA** connector (between the HDMI and audio ports),
+  Pi powered off, blue side towards the audio jack.
+- Mount the camera at the front, facing forward, level, about 15-25 cm high so a person (or
+  the victim dummy) fills part of the image within 2-3 m.
+- `config/hardware/writer.yaml`, `victim_camera`: `source: libcamera`, and the field of view of
+  your module: Camera Module 3 `hfov_deg: 53.0`, `vfov_deg: 41.0` (640×480); Camera Module v2
+  `62.2` / `48.8`. If the camera is turned, set `camera_yaw_deg` (left positive).
 
 **Check:** before powering, verify every ground and that no 5 V reaches an ESP32 input
 (HC-SR04 ECHO and MQ2 outputs go through their dividers).
@@ -249,28 +255,38 @@ then `sudo systemctl disable hciuart`, remove `console=serial0,115200` from
 sudo apt install ros-jazzy-navigation2 ros-jazzy-slam-toolbox ros-jazzy-nav2-amcl \
      python3-serial python3-yaml python3-lgpio
 sudo usermod -aG dialout,gpio $USER          # serial port + GPIO without sudo (log out and in)
-# Writer, only if a camera is fitted (victim detection):
-sudo apt install python3-opencv gstreamer1.0-libcamera
-pip install ultralytics
-yolo export model=yolov8n-pose.pt format=ncnn imgsz=320   # ~3x faster on a Pi 4
 git clone https://github.com/nadasaidani63/RASTSYP14.git ~/RASTSYP14
 cd ~/RASTSYP14 && colcon build --symlink-install && source install/setup.bash
 ```
 
-Use OpenCV from apt (it supports GStreamer, which the Pi camera needs), not the pip
-`opencv-python` wheel. With the NCNN export, set `model: yolov8n-pose_ncnn_model` in
-`config/hardware/writer.yaml`.
+**Writer only: Pi Camera and YOLO.**
+```bash
+sudo apt install python3-opencv gstreamer1.0-libcamera libcamera-tools python3-venv
+grep -q camera_auto_detect=1 /boot/firmware/config.txt || echo camera_auto_detect=1 | sudo tee -a /boot/firmware/config.txt
+sudo reboot
+cam -l                                             # must list the camera module
+cd ~/RASTSYP14
+python3 -m venv --system-site-packages .venv && source .venv/bin/activate
+pip install ultralytics
+pip uninstall -y opencv-python opencv-python-headless   # keep apt's OpenCV: it has GStreamer
+python3 -c "import cv2; print('GStreamer:', 'YES' in cv2.getBuildInformation().split('GStreamer:')[1].split(chr(10))[0])"
+yolo export model=yolov8n-pose.pt format=ncnn imgsz=320  # ~3x faster on a Pi 4
+```
+The Pi camera is read through GStreamer, which only apt's OpenCV supports: `ultralytics`
+installs the pip `opencv-python` wheel, so remove it as above (the check must print
+`GStreamer: True`). Then set `model: yolov8n-pose_ncnn_model` in `config/hardware/writer.yaml`,
+and run the Writer from this `.venv` (`source ~/RASTSYP14/.venv/bin/activate`).
 
 Resource notes: both robots run on a **Raspberry Pi 4 Model B**. Check each board's memory with
 `free -h` (the Pi 4 Model B exists in 1, 2, 4 and 8 GB):
 
 | Robot | Runs | Memory needed |
 |---|---|---|
-| Writer | SLAM, Nav2, drivers (+ YOLO if a camera is fitted) | 2 GB without camera, **4 GB with camera**, with a fan |
+| Writer | SLAM, Nav2, drivers, YOLO victim camera | **4 GB**, with a fan |
 | Executor | AMCL, Nav2, drivers (no SLAM, no camera) | 2 GB or more |
 
-If the Writer runs the camera and has only 2 GB, give it the bigger board, or add a 2 GB swap
-file and set `period_s: 1.0` for the camera.
+If one board has only 2 GB, give the Writer the bigger one; with 2 GB on the Writer, add a
+2 GB swap file and set `period_s: 1.0` for the camera.
 The hardware launch already lowers the Nav2 update rates for the Pi 4
 (`config/hardware/platform.yaml`).
 
@@ -322,7 +338,9 @@ On the Writer also check the sensors in `ros2 topic echo /writer/payload/events`
   source within ~20 cm (hair dryer, hot-air gun, warm lamp) that raises it by 8 °C, or above
   45 °C, gives a `fire` line with `"source":"heat"`. Adjust `FIRE_RISE_C` / `FIRE_TEMP_C` in
   `robot_config.h` for your demonstration fire.
-- **Victims:** only with a camera: a person in front of it appears on `/writer/victims`.
+- **Victims (Pi Camera):** a person 1-3 m in front of the Writer appears on `/writer/victims`
+  within about 2 s (3 of 5 frames must agree), then as a `victim` event. Debug image: set
+  `publish_debug: true` and view `/writer/victim_camera/annotated` in RViz.
 
 ---
 
@@ -347,7 +365,7 @@ give the 5 switched-on beacons to the teammate who follows the Writer (Step 8).
 |---|---|---|
 | 1 | Command post | `ros2 launch living_map_bringup hw_command_post.launch.py` → open http://localhost:8081 |
 | 2 | Gateway | `ros2 launch living_map_bringup hw_gateway.launch.py command_post_host:=<command-post IP>` (`127.0.0.1` when both run on the same laptop, in two terminals with their own `ROS_DOMAIN_ID`) |
-| 3 | Writer, at the entrance | `ros2 launch living_map_bringup hw_writer.launch.py camera:=false` (leave out `camera:=false` if a camera is fitted) |
+| 3 | Writer, at the entrance | `source ~/RASTSYP14/.venv/bin/activate && ros2 launch living_map_bringup hw_writer.launch.py` |
 | 4 | Executor, beside it | `ros2 launch living_map_bringup hw_executor.launch.py start_x:=0.0 start_y:=-0.4` |
 | 5 | Gateway laptop, 2nd terminal | `ros2 topic echo /writer/beacon_drop_result` (domain 42): where to place each beacon |
 | 6 | Dashboard | Start exploration; then dispatch the Executor mission |
@@ -382,7 +400,7 @@ link is TCP with store and forward (outages are buffered on both ends).
 | Requirement | Test | Pass when |
 |---|---|---|
 | Autonomous exploration without GPS | Writer explores the arena from the entrance | map grows on the dashboard; Writer avoids walls |
-| Event detection | gas (lighter gas near MQ2), fire (heat source near the DHT22), blocked path; victim (person) if a camera is fitted | one event per stimulus on the dashboard, at the right place |
+| Event detection | gas (lighter gas near MQ2), fire (heat source near the DHT22), blocked path; victim (a person or a dummy in front of the Pi Camera) | one event per stimulus on the dashboard, at the right place |
 | Beacon placement and write | each event | the beacon placed where asked confirms the memory (`writer/beacon_drop_result`: `confirmed`) |
 | Front stop | drive the Executor slowly toward a box | it stops before touching it (ultrasonic) |
 | Multi-hop relay | far beacon out of gateway range | its memory still reaches the gateway via another beacon |
@@ -414,8 +432,9 @@ link is TCP with store and forward (outages are buffered on both ends).
 | Writer map drifts when turning | turn more slowly (`angular_radps` in `platform.yaml`); the Writer has no gyro, SLAM corrects its heading from the LiDAR |
 | Executor heading drifts | check `use_imu_yaw: true` and that the MPU-6050 was still at power-on (gyro calibration) |
 | Executor lost | brief it while it is at the entrance (it needs the Writer's map); check `start_x/start_y`; its scanner sees only 2 m, so start it close to a wall or corner it can recognise |
-| Camera does not open | `gst-launch-1.0 libcamerasrc ! fakesink`; otherwise use a USB webcam (`source: "0"`) |
-| Pi 4 slow or hot | add the fan; `camera:=false` to free CPU; use the NCNN model |
+| Camera does not open | `cam -l` lists nothing: check the ribbon (both ends, blue side) and `camera_auto_detect=1`, then reboot. Listed but `cannot be opened`: OpenCV without GStreamer, remove the pip `opencv-python` (Step 4.3). Test: `gst-launch-1.0 libcamerasrc ! fakesink` |
+| No victim found | Check the debug image (`publish_debug: true`); lower `conf` (0.35); more light; the person must be within `victim_max_range_m` (4 m) of a LiDAR return |
+| Pi 4 slow or hot | add the fan; use the NCNN model; raise the camera `period_s` to 1.0 |
 
 ---
 
@@ -430,7 +449,7 @@ link is TCP with store and forward (outages are buffered on both ends).
 | SLAM drift in feature-poor corridors | Slow turns, LD06 scan matching; beacons give the Executor fixed, physically reached waypoints |
 | Beacon battery life | One advertisement every 10 s; memories are kept in flash, so a reboot loses nothing |
 | Fire not detected by heat | Lower `FIRE_RISE_C`, or bring the heat source closer; the DHT22 reads only every 2 s and reacts slowly |
-| No camera | Victims are not detected; with a USB webcam (`source: "0"`) they are |
+| Camera fails on the day | `camera:=false`: gas, fire and blocked-path events still work, victims are not detected; or a USB webcam (`source: "0"`) |
 
 ---
 
@@ -443,7 +462,8 @@ link is TCP with store and forward (outages are buffered on both ends).
 - The Executor's ToF scanner gives 72 points up to about 2 m, about once per second: AMCL needs
   walls within that range, and fast turns blur the scan.
 - Fire is detected from heat (DHT22) only: it reacts in a few seconds and only near the source.
-- Without a camera, victims are not detected.
+- Victim distance comes from the LiDAR along the camera bearing (or a box-size guess): good
+  to about ±0.3 m within 3 m. One Pi 4 runs YOLO at about 2 images per second.
 - LoRa is half-duplex and shared by memories, telemetry and heartbeats; beyond about ten
   beacons, increase `telemetry_period_s` and `heartbeat_period_s`.
 - The Executor needs the Writer's map before entering (briefing at the entrance).
