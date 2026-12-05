@@ -1,0 +1,85 @@
+# Phase 2 demonstration arena: the map the two real robots drive on.
+#
+# Source: the Phase 2 arena animation (top view), floor 3.0 m x 3.0 m. Positions were measured
+# from that video, so they are good to about +/- 10 cm: MEASURE the real arena and correct
+# the numbers here. Everything else is generated from this file:
+#   - the Writer's exploration boundary and entrance line   (hw_writer.launch.py)
+#   - the Executor's waiting pose                           (hw_executor.launch.py)
+#   - the victim / fire / blocked-path markers              (event_sensor, arena_events:=true)
+#   - the arena drawing docs/figures/arena.png               (python3 tools/arena_map.py)
+#
+# ARENA COORDINATES: origin = bottom-left corner of the floor (the corner inside the home
+# room), x = along the bottom edge to the right (east), y = up the picture (north), metres.
+# The robots' map frame is the Writer's start pose (see writer_start); the launch files
+# convert arena coordinates to it, so nothing below needs converting by hand.
+
+size_m: [3.0, 3.0]
+
+# Where the robots wait before the mission (home room, left of the divider), facing north,
+# towards the home-room door and the corridor. Put the Writer EXACTLY here: its start pose
+# becomes the map origin.
+writer_start:   {x: 0.25, y: 0.25, heading: north}
+executor_start: {x: 0.55, y: 0.25, heading: north}
+
+# The entrance line: the Writer never plans behind it (arena y, just behind the robots).
+entrance_y: 0.10
+
+# Walls as straight segments [x1, y1, x2, y2] (thickness ignored). The open sides of the
+# arena have no wall: the exploration boundary (size_m) keeps the Writer on the floor.
+walls:
+  home_room:                       # bottom-left: start area and beacon stock
+    - [0.00, 0.00, 0.00, 0.88]     # west (arena edge)
+    - [0.00, 0.00, 1.30, 0.00]     # south (arena edge)
+    - [0.00, 0.88, 0.36, 0.88]     # north, left of the door
+    - [0.75, 0.88, 1.30, 0.88]     # north, right of the door   (door 0.36..0.75)
+    - [1.30, 0.73, 1.30, 0.88]     # east, above the side door
+    - [1.30, 0.00, 1.30, 0.46]     # east, below the side door  (door y 0.46..0.73)
+    - [0.77, 0.00, 0.77, 0.48]     # divider between the start bay and the beacon bay
+  building:                        # top-left: collapsed building (orange walls)
+    - [0.00, 1.81, 0.00, 3.00]     # west (arena edge)
+    - [0.00, 3.00, 1.28, 3.00]     # north (arena edge)
+    - [0.00, 1.81, 0.30, 1.81]     # south, left of the door
+    - [0.75, 1.81, 1.29, 1.81]     # south, right of the door   (door 0.30..0.75)
+    - [1.28, 1.81, 1.28, 2.39]     # east, below the door
+    - [1.28, 2.72, 1.28, 3.00]     # east, above the door       (door y 2.39..2.72, blocked by the slab)
+    - [0.32, 2.78, 0.32, 3.00]     # top cells
+    - [0.72, 2.78, 0.72, 3.00]
+    - [0.92, 2.78, 0.92, 3.00]
+    - [0.00, 2.54, 0.33, 2.54]     # west room
+    - [0.32, 2.03, 0.32, 2.39]
+    - [0.90, 2.54, 1.28, 2.54]     # east room
+    - [0.92, 2.20, 0.92, 2.54]
+    - [0.63, 2.20, 0.92, 2.20]     # wall above victim V01
+  fire_room:                       # top-right
+    - [2.07, 3.00, 3.00, 3.00]     # north (arena edge)
+    - [3.00, 1.69, 3.00, 3.00]     # east (arena edge)
+    - [2.07, 2.66, 2.07, 3.00]     # west, above the door
+    - [2.07, 1.69, 2.07, 2.25]     # west, below the door       (door y 2.25..2.66, blocked by the slab)
+    - [2.07, 1.69, 2.39, 1.69]     # south, left of the door
+    - [2.82, 1.69, 3.00, 1.69]     # south, right of the door   (door 2.39..2.82: the way in)
+  victim_room:                     # bottom-right
+    - [1.98, 0.00, 3.00, 0.00]     # south (arena edge)
+    - [3.00, 0.00, 3.00, 0.52]     # east (arena edge)
+    - [1.98, 0.00, 1.98, 0.52]     # west
+    - [1.98, 0.52, 2.28, 0.52]     # north, left of the door
+    - [2.68, 0.52, 3.00, 0.52]     # north, right of the door   (door 2.28..2.68: the way in)
+
+# Obstacles the robots cannot cross, as rectangles [x_min, y_min, x_max, y_max].
+obstacles:
+  collapsed_slab: [1.30, 2.22, 2.05, 2.45]   # fallen slab between the building and the fire room
+
+# Mission events, in arena coordinates. Without a camera or a real fire, the Writer reports
+# these when it comes within detection_radius_m (event_sensor, arena_events:=true). The MQ2,
+# DHT22 and ultrasonic still report real gas, heat and blocked paths on top of them.
+events:
+  - {id: V01, type: VICTIM, x: 1.11, y: 1.95, detection_radius_m: 0.40, severity: 4, confidence: 0.9,
+     note: "yellow figure inside the building, east room"}
+  - {id: V02, type: VICTIM, x: 2.44, y: 0.28, detection_radius_m: 0.55, severity: 3, confidence: 0.95,
+     note: "figure lying in the bottom-right room"}
+  - {id: F01, type: FIRE, x: 2.69, y: 2.42, detection_radius_m: 0.70, severity: 5, confidence: 0.92,
+     note: "fire in the top-right room, seen from its south door"}
+  - {id: P01, type: BLOCKED_PATH, x: 1.70, y: 2.20, detection_radius_m: 0.50, severity: 2, confidence: 0.98,
+     note: "collapsed slab and rubble between the building and the fire room"}
+
+# Where the 5 beacons wait before the mission (the small red/blue cubes, home room beacon bay).
+beacon_stock: {x: 1.05, y: 0.70}

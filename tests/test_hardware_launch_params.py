@@ -73,3 +73,28 @@ def test_hardware_yaml_files_parse():
     writer, executor = load("config/hardware/writer.yaml"), load("config/hardware/executor.yaml")
     assert writer["base_driver"]["ros__parameters"]["channels"] == executor["base_driver"]["ros__parameters"]["channels"]
     assert "event_fusion" not in executor and executor["serial_hub"]["ros__parameters"]["robot_id"] == "executor"
+
+
+def test_arena_sets_the_writer_entrance_and_floor_box(hc):
+    plat = load("config/hardware/platform.yaml")
+    arena = load("config/arena/arena.yaml")
+    out = hc.hardware_overrides(load("config/nav2/writer.yaml"), plat, "writer", arena)
+    entrance = arena["entrance_y"] - arena["writer_start"]["y"]
+    for node in ("/writer/frontier_explorer", "/writer/entrance_boundary"):
+        p = out[node]["ros__parameters"]
+        assert p["entrance_x"] == pytest.approx(entrance)
+        assert p["arena_min_x"] < entrance < 0.0 < p["arena_max_x"]
+        assert p["arena_min_y"] < 0.0 < p["arena_max_y"]
+    # Without the arena nothing about the box is added and platform.yaml's entrance is used.
+    plain = hc.hardware_overrides(load("config/nav2/writer.yaml"), plat, "writer")
+    p = plain["/writer/frontier_explorer"]["ros__parameters"]
+    assert "arena_min_x" not in p and p["entrance_x"] == plat["beacons"]["entrance_x"]
+
+
+def test_arena_helpers_used_by_the_launch_files(hc, tmp_path, monkeypatch):
+    monkeypatch.setattr(hc, "RUNTIME", str(tmp_path))
+    start = hc.executor_start()
+    assert (start["start_x"], start["start_y"], start["start_yaw"]) == pytest.approx((0.0, -0.3, 0.0))
+    assert hc.beacon_params()["entrance_x"] == pytest.approx(-0.15)
+    events = yaml.safe_load(Path(hc.arena_events_file()).read_text(encoding="utf-8"))["events"]
+    assert {e["id"] for e in events} == {"V01", "V02", "F01", "P01"}

@@ -18,7 +18,7 @@ from std_msgs.msg import Bool, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from .frontier import choose_frontier, frontier_cells
-from .entrance import padded_footprint, rotation_safe_center_x
+from .entrance import arena_box, clip_to_box, padded_footprint, rotation_safe_center_x
 from .frontier_policy import FrontierPolicy, FrontierPolicyConfig
 from .goal_watchdog import GoalWatchdog, WatchdogConfig
 from .sortie import Sortie
@@ -62,6 +62,11 @@ class FrontierExplorer(Node):
         self.declare_parameter("max_return_attempts", 3)
         # Map-frame x of the mine entrance; the Writer explores only beyond it.
         self.declare_parameter("entrance_x", -1.0)
+        # Optional arena floor box (map frame, real demonstration arena); NaN = no box.
+        for name in ("arena_min_x", "arena_max_x", "arena_min_y", "arena_max_y"):
+            self.declare_parameter(name, math.nan)
+        self.arena_box = arena_box(*(float(self.get_parameter(n).value)
+                                     for n in ("arena_min_x", "arena_max_x", "arena_min_y", "arena_max_y")))
         self.declare_parameter("footprint", "[[0.35,0.32],[0.35,-0.32],[-0.35,-0.32],[-0.35,0.32]]")
         self.declare_parameter("footprint_padding", 0.01)
         self.declare_parameter("goal_tolerance_xy", 0.25)
@@ -143,9 +148,13 @@ class FrontierExplorer(Node):
         self.create_timer(2.0, self.tick)
 
     def on_map(self, msg: OccupancyGrid) -> None:
-        self.map = msg
         resolution = float(msg.info.resolution)
         self.known_area_m2 = sum(1 for value in msg.data if value >= 0) * resolution * resolution
+        if self.arena_box is not None:
+            # Outside the arena floor counts as wall: no frontier, no goal beyond the arena.
+            msg.data = clip_to_box(msg.data, msg.info.width, msg.info.height, resolution,
+                                   msg.info.origin.position.x, msg.info.origin.position.y, self.arena_box)
+        self.map = msg
 
     def on_odom(self, msg: Odometry) -> None:
         self.odom_fallback = (msg.pose.pose.position.x, msg.pose.pose.position.y)

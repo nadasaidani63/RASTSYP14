@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import os
+import sys
 
 import yaml
 from ament_index_python.packages import get_package_share_directory
@@ -17,6 +18,9 @@ from launch_ros.actions import Node
 BRINGUP = get_package_share_directory("living_map_bringup")
 CONFIG = os.path.join(BRINGUP, "config")
 RUNTIME = os.environ.get("LIVING_MAP_RUNTIME_DIR", "/tmp/living_map")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import arena_layout  # noqa: E402  (same folder; pure Python)
 
 
 def config_path(*parts: str) -> str:
@@ -32,6 +36,14 @@ def platform() -> dict:
     return load_yaml(config_path("hardware", "platform.yaml"))
 
 
+def arena() -> dict | None:
+    """The demonstration arena (config/arena/arena.yaml), unless platform.yaml turns it off."""
+    path = config_path("arena", "arena.yaml")
+    if not platform().get("arena", {}).get("enabled", True) or not os.path.exists(path):
+        return None
+    return arena_layout.load(path)
+
+
 def footprint_string(plat: dict) -> str:
     hx = float(plat["robot"]["length_m"]) / 2.0
     hy = float(plat["robot"]["width_m"]) / 2.0
@@ -45,9 +57,15 @@ def _walk(obj, fn, path=()):
     return obj
 
 
-def hardware_overrides(data: dict, plat: dict, robot: str) -> dict:
-    """Pure function (unit-tested): simulated parameters -> real-robot parameters."""
+def hardware_overrides(data: dict, plat: dict, robot: str, arena: dict | None = None) -> dict:
+    """Pure function (unit-tested): simulated parameters -> real-robot parameters.
+
+    With an arena, the Writer's entrance line comes from it and its frontier explorer and
+    entrance mask also get the arena floor as a box it must stay inside.
+    """
     out = copy.deepcopy(data)
+    entrance = arena_layout.entrance_x(arena) if arena else float(plat["beacons"]["entrance_x"])
+    bounds = arena_layout.map_bounds(arena) if arena else {}
     fp = footprint_string(plat)
     linear = float(plat["speeds"]["writer_linear_mps" if robot == "writer" else "rescue_linear_mps"])
     size = int(plat["nav2"]["local_costmap_size_m"])
@@ -83,12 +101,17 @@ def hardware_overrides(data: dict, plat: dict, robot: str) -> dict:
         if key == "resolution" and "global_costmap" in path[0]:
             return float(plat["nav2"]["global_costmap_resolution_m"])
         if key == "entrance_x" and ("frontier_explorer" in path[0] or "entrance_boundary" in path[0]):
-            return float(plat["beacons"]["entrance_x"])
+            return entrance
         if key in frontier_scale and "frontier_explorer" in path[0]:
             return frontier_scale[key]
         return value
 
-    return _walk(out, fn)
+    out = _walk(out, fn)
+    if bounds:
+        for node in ("/writer/frontier_explorer", "/writer/entrance_boundary"):
+            if node in out:
+                out[node].setdefault("ros__parameters", {}).update(bounds)
+    return out
 
 
 def slam_overrides(data: dict, plat: dict) -> dict:
@@ -115,7 +138,7 @@ def write_generated(name: str, data: dict) -> str:
 
 def nav2_params(robot: str) -> str:
     plat = platform()
-    data = hardware_overrides(load_yaml(config_path("nav2", f"{robot}.yaml")), plat, robot)
+    data = hardware_overrides(load_yaml(config_path("nav2", f"{robot}.yaml")), plat, robot, arena())
     return write_generated(f"nav2_{robot}", data)
 
 
@@ -137,6 +160,29 @@ def nav_nodes(namespace: str, params_file: str) -> list[Node]:
              parameters=[{"use_sim_time": False, "autostart": True, "node_names": lifecycle_nodes,
                           "bond_timeout": 8.0}]),
     ]
+
+
+def beacon_params() -> dict:
+    """Beacon manager parameters: platform.yaml, with the arena's entrance line when there is one."""
+    params = dict(platform()["beacons"])
+    a = arena()
+    if a:
+        params["entrance_x"] = arena_layout.entrance_x(a)
+    return params
+
+
+def arena_events_file() -> str | None:
+    """Write the arena's events in the Writer map frame for living_map_events."""
+    a = arena()
+    if not a or not a.get("events"):
+        return None
+    return write_generated("arena_events", arena_layout.events_in_map(a))
+
+
+def executor_start() -> dict:
+    """Executor waiting pose in the map frame: from the arena, else the old default."""
+    a = arena()
+    return arena_layout.executor_start(a) if a else {"start_x": 0.0, "start_y": -0.4, "start_yaw": 0.0}
 
 
 def robot_hardware_nodes(robot: str, hw_file: str) -> list[Node]:

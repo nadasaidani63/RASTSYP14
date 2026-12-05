@@ -71,6 +71,9 @@ class Executor(Node):
         # Fire is approached from outside its flames before extinguishing it.
         self.declare_parameter("fire_tolerance_m", 2.8)
         self.declare_parameter("fire_core_m", 1.0)
+        # Multiplies the hazard keep-out radii of policy.KEEPOUT_M (mine-sized: fire 1.8 m).
+        # The 3 m demonstration arena uses 0.3 (config/hardware/platform.yaml).
+        self.declare_parameter("keepout_scale", 1.0)
         self.declare_parameter("assist_s", 3.0)
         self.declare_parameter("extinguish_s", 5.0)
         self.declare_parameter("write_back_timeout_s", 20.0)
@@ -260,7 +263,8 @@ class Executor(Node):
             return False
         info = self.base_map.info
         protect = []
-        discs = [(x, y, keepout_radius(packet.event_type)) for _, packet, (x, y) in hazards]
+        scale = float(self.get_parameter("keepout_scale").value)
+        discs = [(x, y, keepout_radius(packet.event_type, scale)) for _, packet, (x, y) in hazards]
         if self.target_point is not None and self.target is not None:
             if self.target.event_type == 4 and not self.target.flags & FLAG_RESOLVED:
                 # Even the fire we are sent to fight keeps a lethal core.
@@ -282,7 +286,7 @@ class Executor(Node):
         if hazards:
             self.get_logger().info(
                 "Hazard keep-out stamped into planning map: "
-                + ", ".join(f"B{bid:03d} {EVENT_NAMES.get(p.event_type, '?')} r={keepout_radius(p.event_type):.1f} m"
+                + ", ".join(f"B{bid:03d} {EVENT_NAMES.get(p.event_type, '?')} r={keepout_radius(p.event_type, scale):.2f} m"
                             for bid, p, _ in hazards)
             )
         return changed

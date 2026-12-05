@@ -7,7 +7,7 @@ robot:
   length_m: 0.21            # MEASURE with everything mounted (scanner, boards)
   width_m: 0.17             # MEASURE including the wheels/tracks
   footprint_padding_m: 0.03
-  inflation_radius_m: 0.25  # simulated Husky used 1.5 m: far too wide for a small tunnel
+  inflation_radius_m: 0.15  # arena doors are ~0.40 m wide (simulated Husky used 1.5 m)
   laser_x_m: 0.0            # scanner position on base_link (LiDAR head / servo axis)
   laser_y_m: 0.0
   laser_z_m: 0.12           # MEASURE: height of the scanner
@@ -33,23 +33,27 @@ slam:
 executor_scanner:
   max_range_m: 2.0             # = TOF_MAX_MM in firmware/robot_esp32/robot_config.h
   beams: 72
-# Executor mission geometry, scaled down from the simulated Husky values.
+# Executor mission geometry for the 3 m x 3 m arena (rooms ~1 m, doors ~0.40 m).
 executor:
-  target_tolerance_m: 0.6
-  waypoint_clearance_m: 0.35
-  final_clearance_m: 0.45
-  hazard_block_radius_m: 1.0
-  graph_connect_radius_m: 2.0
-  target_protect_radius_m: 0.4
-  fire_tolerance_m: 1.0
-  fire_core_m: 0.4
-  home_tolerance_m: 0.3
-  pass_waypoint_m: 0.4
+  target_tolerance_m: 0.35      # stop this close to a victim
+  waypoint_clearance_m: 0.18
+  final_clearance_m: 0.22
+  hazard_block_radius_m: 0.35   # route-graph edges this close to a hazard are dropped
+  keepout_scale: 0.3            # hazard keep-out discs: fire 1.8 -> 0.54 m, gas 2.0 -> 0.6 m, blocked 0.7 -> 0.21 m
+  graph_connect_radius_m: 1.5
+  target_protect_radius_m: 0.2
+  fire_tolerance_m: 0.5
+  fire_core_m: 0.2
+  home_tolerance_m: 0.2
+  pass_waypoint_m: 0.25
 # Beacon placement: 5 beacons, placed by hand where the Writer asks (no dispenser fitted).
 beacons:
   beacon_capacity: 5
   event_reserve: 2
-  navigation_spacing_m: 2.5
-  junction_separation_m: 1.2
-  reuse_radius_m: 0.6
-  entrance_x: -0.5
+  navigation_spacing_m: 1.0     # 3 m arena: a beacon about every metre of route
+  junction_separation_m: 0.6
+  reuse_radius_m: 0.3
+  entrance_x: -0.5              # only used with the arena turned off; else from config/arena/arena.yaml
+# Demonstration arena (config/arena/arena.yaml): entrance line, floor box, start poses, events.
+arena:
+  enabled: true

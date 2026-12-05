@@ -1,7 +1,10 @@
 """Real Executor robot (run ON the Executor's Raspberry Pi 4 Model B, Ubuntu Server 24.04 64-bit).
 
     export ROS_DOMAIN_ID=42
-    ros2 launch living_map_bringup hw_executor.launch.py start_x:=0.0 start_y:=-0.4 start_yaw:=0.0
+    ros2 launch living_map_bringup hw_executor.launch.py [start_x:=.. start_y:=.. start_yaw:=..]
+
+Put the Executor at executor_start of config/arena/arena.yaml (home room, beside the Writer,
+facing north): the default start pose is computed from it.
 
 The Executor has no SLAM: it localizes with AMCL in the Writer's map, which it receives
 over the entrance Wi-Fi as /executor/inherited_map (latched by the executor node when the
@@ -20,7 +23,7 @@ from launch.actions import DeclareLaunchArgument, OpaqueFunction  # noqa: E402
 from launch.substitutions import LaunchConfiguration  # noqa: E402
 from launch_ros.actions import Node  # noqa: E402
 
-from hardware_common import config_path, nav2_params, nav_nodes, platform, robot_hardware_nodes  # noqa: E402
+from hardware_common import config_path, executor_start, nav2_params, nav_nodes, platform, robot_hardware_nodes  # noqa: E402
 
 
 def amcl_nodes(context) -> list[Node]:
@@ -60,10 +63,11 @@ def generate_launch_description() -> LaunchDescription:
     hw = config_path("hardware", "executor.yaml")
     nav = nav2_params("executor")
     mission = dict(platform()["executor"])
+    start = executor_start()
     return LaunchDescription([
-        DeclareLaunchArgument("start_x", default_value="0.0"),
-        DeclareLaunchArgument("start_y", default_value="-0.4"),
-        DeclareLaunchArgument("start_yaw", default_value="0.0"),
+        DeclareLaunchArgument("start_x", default_value=str(start["start_x"])),
+        DeclareLaunchArgument("start_y", default_value=str(start["start_y"])),
+        DeclareLaunchArgument("start_yaw", default_value=str(start["start_yaw"])),
         *robot_hardware_nodes("executor", hw),
         OpaqueFunction(function=amcl_nodes),
         *nav_nodes("executor", nav),

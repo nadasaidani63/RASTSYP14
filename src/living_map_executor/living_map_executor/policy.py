@@ -28,8 +28,9 @@ def avoid_types(requested: Iterable[int]) -> frozenset[int]:
     return DEFAULT_AVOID_TYPES | frozenset(int(t) for t in requested)
 
 
-def keepout_radius(event_type: int) -> float:
-    return KEEPOUT_M.get(int(event_type), 1.5)
+def keepout_radius(event_type: int, scale: float = 1.0) -> float:
+    """Keep-out radius for a hazard type; ``scale`` shrinks it for a small arena."""
+    return KEEPOUT_M.get(int(event_type), 1.5) * float(scale)
 
 
 def freshness_cost(freshness: str) -> float:

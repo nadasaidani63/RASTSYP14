@@ -11,6 +11,7 @@ underground to the moment the next robot uses it.
 |---|---|
 | [Implementation guide](IMPLEMENTATION_GUIDE.md) | **Prototype, step by step:** parts, wiring, flashing, computer setup, bench tests, calibration, site configuration, mission run, acceptance checklist, troubleshooting |
 | [Simulation guide](SIMULATION_GUIDE.md) | Install, build and run the Gazebo simulation and its dashboard |
+| [Demonstration arena](ARENA.md) | The 3 m × 3 m arena the robots drive on: layout, start positions, event markers, scaled settings |
 | [Firmware: what to flash](../firmware/README.md) | Which sketch goes on each ESP32 board, libraries, how to change the radio code |
 | [Demonstration procedure](DEMONSTRATION.md) | Step-by-step demonstration: full simulation, headless check, ROS-free simulator |
 

@@ -50,3 +50,58 @@ def entrance_mask(width: int, height: int, resolution: float, origin_x: float,
     limit = entrance_x + resolution / math.sqrt(2.0)
     columns = [100 if origin_x + x * resolution < limit else -1 for x in range(width)]
     return columns * height
+
+
+# --- Arena floor box (real demonstration arena; optional) ---------------------------------
+# A box (min_x, min_y, max_x, max_y) in the map frame. The arena has open sides, so without
+# it the Writer would explore whatever the LiDAR sees beyond the floor. NaN bounds = no box.
+
+def arena_box(min_x: float, max_x: float, min_y: float, max_y: float):
+    """Validated box, or None when the arena box is turned off (any bound NaN)."""
+    values = (min_x, max_x, min_y, max_y)
+    if any(math.isnan(v) for v in values):
+        return None
+    if not all(math.isfinite(v) for v in values) or min_x >= max_x or min_y >= max_y:
+        raise ValueError("Arena box needs finite bounds with min < max")
+    return (min_x, min_y, max_x, max_y)
+
+
+def _cell_outside(cx: float, cy: float, box, margin: float) -> bool:
+    min_x, min_y, max_x, max_y = box
+    return cx < min_x + margin or cx > max_x - margin or cy < min_y + margin or cy > max_y - margin
+
+
+def boundary_mask(width: int, height: int, resolution: float, origin_x: float, origin_y: float,
+                  entrance_x: float, box=None) -> list[int]:
+    """Entrance half-plane plus, with a box, every cell touching the outside of the arena."""
+    data = entrance_mask(width, height, resolution, origin_x, entrance_x)
+    if box is None:
+        return data
+    # Same half-cell-diagonal margin as the entrance line, towards the inside of the box.
+    margin = -resolution / math.sqrt(2.0)
+    for y in range(height):
+        cy = origin_y + (y + 0.5) * resolution
+        row = y * width
+        for x in range(width):
+            if _cell_outside(origin_x + (x + 0.5) * resolution, cy, box, -margin):
+                data[row + x] = 100
+    return data
+
+
+def clip_to_box(data, width: int, height: int, resolution: float, origin_x: float, origin_y: float,
+                box) -> list[int]:
+    """Copy of an occupancy grid with every cell centred outside the box marked occupied.
+
+    Free space next to the arena edge then borders an obstacle, not unknown space, so it is
+    no longer a frontier: exploration ends when the arena floor is mapped.
+    """
+    out = list(data)
+    if box is None:
+        return out
+    for y in range(height):
+        cy = origin_y + (y + 0.5) * resolution
+        row = y * width
+        for x in range(width):
+            if _cell_outside(origin_x + (x + 0.5) * resolution, cy, box, 0.0):
+                out[row + x] = 100
+    return out
