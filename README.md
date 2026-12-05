@@ -20,6 +20,7 @@ inherited map and memories, acts on each target and writes the result back into 
 | I want to… | Read |
 |---|---|
 | **Build and run the physical prototype** | [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md): parts, wiring, flashing, setup, bench tests, calibration, mission run, acceptance checklist |
+| **Set up the demonstration arena** (3 m × 3 m map, robot start positions) | [docs/ARENA.md](docs/ARENA.md) |
 | **Flash the ESP32 boards** (robots, beacons, gateway dongle) | [firmware/README.md](firmware/README.md): which sketch goes on which board |
 | **Run the full simulation** (Gazebo, ROS 2) | [docs/SIMULATION_GUIDE.md](docs/SIMULATION_GUIDE.md) |
 | **See the system without ROS** | [Run it without ROS](#without-ros) below |
@@ -119,7 +120,7 @@ resolved events, with both Executor robots back at the entrance:
 
 ![Recorded Gazebo simulation mission separated into Writer memory, fire response and victim rescue, using the 5 October snapshot](docs/diagrams/mission_maps.svg)
 
-**Automated tests:** 476 pass and 11 are skipped when ROS is absent. They cover:
+**Automated tests:** 491 pass and 11 are skipped when ROS is absent. They cover:
 
 - **Protocol and memory:** encoding, aging, placement and persistence.
 - **Radio and links:** the RF mesh, the LoRa link and the uplink.
@@ -217,7 +218,7 @@ All limits are listed in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 | `firmware/` | [What to flash on each board](firmware/README.md) |
 | `firmware/robot_esp32` | Robot ESP32: LD06 LiDAR (Writer) or ToF scanner (Executor), IMU, encoders, ultrasonic, gas and heat sensors, LoRa |
 | `firmware/lora_network` | Beacon and gateway dongle firmware, shared radio configuration |
-| `config/` | Simulation parameters; `config/hardware/` for the prototype |
+| `config/` | Simulation parameters; `config/hardware/` for the prototype; `config/arena/` for the demonstration arena |
 | `tests/`, `tools/`, `scripts/` | Automated test suite, standalone tools, setup and run commands |
 | `patches/`, `tests/native/` | Opt-in SLAM Toolbox grid-extent fix and native C++ checks ([Writer validation](docs/writer_validation.md)) |
 | `docs/` | Implementation and simulation guides, technical documents, team map, figures and recorded evidence |

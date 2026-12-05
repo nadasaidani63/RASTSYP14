@@ -351,7 +351,8 @@ On the Writer also check the sensors in `ros2 topic echo /writer/payload/events`
 | Command-post IP address | `hw_gateway.launch.py command_post_host:=<IP>` (or `config/hardware/gateway.yaml`) |
 | Gateway GPS position and map heading | `config/hardware/gps_anchor.yaml`. With the gateway launch **stopped**, survey with the GPS on the dongle: `ros2 run living_map_hardware gps_anchor_tool --port /dev/ttyUSB0 --baud 115200 --out config/hardware/gps_anchor.yaml --compass-bearing <deg>` (2 minutes, outdoors). Or type the coordinates from a phone |
 | Gateway position in the map | `map_x`, `map_y` in the same file (the Writer's start pose is the map origin) |
-| Executor waiting position | `start_x`, `start_y`, `start_yaw` arguments of `hw_executor.launch.py` |
+| Arena layout, robot start positions, event markers | `config/arena/arena.yaml`: see [the arena page](ARENA.md). Correct it to the built arena |
+| Executor waiting position | from `executor_start` in `config/arena/arena.yaml` (override with `start_x`, `start_y`, `start_yaw` of `hw_executor.launch.py`) |
 | ROS domains | mine side (Writer, Executor, gateway): `export ROS_DOMAIN_ID=42`; command post: `export ROS_DOMAIN_ID=43` |
 
 Before each run, send `ERASE` to every beacon (memories are kept in flash on purpose), and
@@ -361,12 +362,14 @@ give the 5 switched-on beacons to the teammate who follows the Writer (Step 8).
 
 ## Step 8. Run a mission
 
+Place the robots as on the [arena page](ARENA.md#setting-up-before-a-run) first.
+
 | # | Machine | Command |
 |---|---|---|
 | 1 | Command post | `ros2 launch living_map_bringup hw_command_post.launch.py` → open http://localhost:8081 |
 | 2 | Gateway | `ros2 launch living_map_bringup hw_gateway.launch.py command_post_host:=<command-post IP>` (`127.0.0.1` when both run on the same laptop, in two terminals with their own `ROS_DOMAIN_ID`) |
-| 3 | Writer, at the entrance | `source ~/RASTSYP14/.venv/bin/activate && ros2 launch living_map_bringup hw_writer.launch.py` |
-| 4 | Executor, beside it | `ros2 launch living_map_bringup hw_executor.launch.py start_x:=0.0 start_y:=-0.4` |
+| 3 | Writer, at its arena start (home room, facing north) | `source ~/RASTSYP14/.venv/bin/activate && ros2 launch living_map_bringup hw_writer.launch.py` |
+| 4 | Executor, beside it | `ros2 launch living_map_bringup hw_executor.launch.py` |
 | 5 | Gateway laptop, 2nd terminal | `ros2 topic echo /writer/beacon_drop_result` (domain 42): where to place each beacon |
 | 6 | Dashboard | Start exploration; then dispatch the Executor mission |
 
