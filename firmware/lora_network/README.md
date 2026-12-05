@@ -41,13 +41,24 @@ only carries messages between the serial line and the air, and never changes the
 
 ---
 
-## 2. The three programs in this folder
+## 2. The programs in this folder
 
 | Program | Folder to upload | Runs on | What it does |
 |---|---|---|---|
 | **beacon** | `ready_to_upload/beacon/beacon.ino` | the 5 beacons | Waits blank for the Writer's WRITE, stores it in flash, advertises it every ~10 s, relays the other beacons' messages once, applies RESOLVE / SUSPECT, records its next beacon |
 | **dongle** | `ready_to_upload/dongle/dongle.ino` | the gateway board (the robots use `firmware/robot_esp32/`) | Converts USB text lines (`TX ...`) into radio packets, and radio packets into USB lines (`RX ...`) |
 | **radio_check** | `ready_to_upload/radio_check/radio_check.ino` | any board, first day | Checks the wiring: the Ra-02 must answer `0x12`. It never transmits |
+| **writer_test** | `ready_to_upload/writer_test/writer_test.ino` | one spare ESP32 on a laptop (optional) | Tests the beacons without a robot: type `WRITE 2`, `RESOLVE 2` or `LIST` in the Serial Monitor (115200 baud). Edit its `MAP` table for your arena |
+
+**Bench test without ROS** (`tools/lora_link.py`, needs `pip install pyserial`), from a Pi or a
+laptop with the gateway dongle on USB:
+```
+python3 tools/lora_link.py write   --port /dev/ttyUSB0 --preset 2   # write beacon 2, wait for its confirmation
+python3 tools/lora_link.py resolve --port /dev/ttyUSB0 --preset 2   # mark its event RESOLVED
+python3 tools/lora_link.py listen  --port /dev/ttyUSB0              # print every beacon heard
+```
+During the mission, `lora_bridge` (ROS) does the same steps automatically. **Only one blank
+beacon switched on at a time:** a blank beacon accepts any WRITE.
 
 ---
 
@@ -247,17 +258,18 @@ docs/
   bring_up_checklist.md      first day with new boards + demo-day checklist
   test_plan_2_boards.md      step-by-step test with 2 boards (A = dongle, B = beacon)
   test_report.md             what was tested on real hardware, and the results
-firmware/                    source code of the 3 programs
-  beacon/  dongle/  radio_check/
+firmware/                    source code of the programs
+  beacon/  dongle/  radio_check/  writer_test/
 lib/                         code shared by the programs
   config/livingmap_config.h  ALL settings (radio, pins, timings, fake/real switch)
   beacon_frame/              33-byte frame: encode, decode, CRC32 (same bytes as protocol.py)
   message/                   type byte + frame, hex text, frame printed in words
   radio/                     one radio interface: real Ra-02 or fake radio
-ready_to_upload/             the 3 programs, each in one folder, ready for the Arduino IDE
+ready_to_upload/             the programs, each in one folder, ready for the Arduino IDE
 tools/
   bundle_sketch.py           remakes ready_to_upload/ from firmware/ and lib/
   dongle_tool.py             send / listen / ping / status through a dongle (pyserial)
+  lora_link.py               write (with confirmation) / resolve / listen beacons without ROS
   make_frame.py              builds a 34-byte message from field values (uses protocol.py)
 test_vectors/
   test_vectors.md            5 reference frames made by protocol.py (the "correct answers")
