@@ -71,7 +71,7 @@ def test_shortcut_skips_waypoints_that_do_not_avoid_a_hazard():
 
 
 def test_fire_approach_replaces_the_standoff_beacon_with_a_straight_stop():
-    # 5 October run: the fire robot was routed through standoff beacon B002, 2.67 m from
+    # Regression: the fire robot was once routed through standoff beacon B002, 2.67 m from
     # the fire, then on to a second stop, and stalled turning in place at B002.
     fire = (8.0, -2.0)
     route, labels = approach_from_first_in_reach(

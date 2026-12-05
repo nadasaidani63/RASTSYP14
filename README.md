@@ -121,7 +121,7 @@ The return run on the arena, north up like the arena video:
 
 ![Return run on the arena: walls, beacons, resolved victims and fire, and each robot's retained route](docs/diagrams/mission_maps.svg)
 
-**Automated tests:** 496 pass and 11 are skipped when ROS is absent. They cover:
+**Automated tests:** 515 pass and 11 are skipped when ROS is absent. They cover:
 
 - **Protocol and memory:** encoding, aging, placement and persistence.
 - **Radio and links:** the RF mesh, the LoRa link and the uplink.

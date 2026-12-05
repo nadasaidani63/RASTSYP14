@@ -238,6 +238,25 @@ Arduino IDE 2 or arduino-cli with these, all from the Library Manager:
 Ubuntu 24.04 64-bit with ROS 2 Jazzy on every machine: Ubuntu Server 24.04 64-bit on both
 robots' Pi 4 Model B (on the 32 GB cards), Ubuntu 24.04 desktop on the laptop(s).
 
+### 4.1b Raspberry Pi OS instead of Ubuntu: ROS 2 in Docker
+
+ROS 2 Jazzy has ready-made packages only for Ubuntu 24.04. On **Raspberry Pi OS (64-bit,
+Debian)**, run it in a container instead; the robot code is the same:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker $USER   # then log out and in
+sudo raspi-config nonint do_serial_cons 1 && sudo raspi-config nonint do_serial_hw 0
+echo "dtoverlay=disable-bt" | sudo tee -a /boot/firmware/config.txt && sudo reboot
+# after the reboot, with the repository in ~/RASTSYP14:
+~/RASTSYP14/docker/run_robot.sh            # builds the image once, then a shell with the workspace built
+~/RASTSYP14/docker/run_robot.sh writer     # or straight into the Writer (camera off)
+~/RASTSYP14/docker/run_robot.sh executor   # or straight into the Executor
+```
+
+The container uses the host network (ROS 2 discovery with the laptops) and sees the serial port
+and the GPIO chips. The Pi Camera is not passed through: run the Writer with `camera:=false`
+(the arena markers still report the victims). Steps 4.2 and 4.3 are then already covered.
+
 ### 4.2 Serial port on the robot Raspberry Pis
 
 In `/boot/firmware/config.txt` add:

@@ -26,7 +26,7 @@
 
 // ======================= THE MAP: EDIT THIS TABLE FOR YOUR ARENA =============================
 // One line per beacon, in the order the Writer drops them. Positions in CENTIMETRES from
-// the mine entrance. Event: 0 NAV, 1 VICTIM, 2 GAS, 3 BLOCKED PATH, 4 FIRE.
+// the arena entrance. Event: 0 NAV, 1 VICTIM, 2 GAS, 3 BLOCKED PATH, 4 FIRE.
 // "prev" = the beacon dropped just before (0 for the first one): that is how the chain
 // B1 -> B2 -> B3 -> B4 is built (each beacon learns its "next" by itself).
 struct MapEntry {
