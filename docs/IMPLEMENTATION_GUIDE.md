@@ -98,6 +98,10 @@ All LoRa boards (beacons, dongle, both robots) use the **same radio settings fil
 Both robots share the same base wiring (motors, encoders, ultrasonic, LoRa). The Writer adds
 the LD06 and its sensors; the Executor adds the ToF scanner and the MPU-6050.
 
+Executor wiring diagrams: [scanner ESP32](figures/wiring/1_esp32_scanner.png),
+[robot ESP32 + Pi + L298N](figures/wiring/2_esp32_robot_raspberry.png),
+[power](figures/wiring/3_power.png), [Pi header](figures/wiring/4_raspberry_pi_header.png).
+
 ### 1.1 Power
 
 | Source | Feeds | Notes |

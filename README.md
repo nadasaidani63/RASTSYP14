@@ -72,6 +72,15 @@ table at the top of the [implementation guide](docs/IMPLEMENTATION_GUIDE.md) lis
 All grounds are shared; the Ra-02 and every sensor output to an ESP32 stay at 3.3 V.
 Full tables, power and checks: [implementation guide, steps 1–3](docs/IMPLEMENTATION_GUIDE.md#step-1-wire-the-robots).
 
+Wiring diagrams of the Executor (labels in French):
+
+| Diagram | Shows |
+|---|---|
+| [1 · Scanner ESP32](docs/figures/wiring/1_esp32_scanner.png) | 3 × VL53L0X, servo, link to the robot ESP32 |
+| [2 · Robot ESP32 + Raspberry Pi 4 + L298N](docs/figures/wiring/2_esp32_robot_raspberry.png) | LoRa, MPU-6050, encoders, HC-SR04, UART to the Pi, motors |
+| [3 · Power](docs/figures/wiring/3_power.png) | 3S battery, two 5 V buck converters, servo supply |
+| [4 · Raspberry Pi 4 header](docs/figures/wiring/4_raspberry_pi_header.png) | The pins used on the 40-pin connector |
+
 | Board | Flash this sketch |
 |---|---|
 | Writer ESP32 | `firmware/robot_esp32/` with `ROBOT_IS_WRITER 1` |
