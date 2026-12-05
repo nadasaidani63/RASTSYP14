@@ -11,7 +11,7 @@ layer that touches the world changes:
 | Function | In simulation | On the prototype |
 |---|---|---|
 | Robot motion and odometry | Gazebo physics | `base_driver` (L298N + optical encoders, + gyro on the Executor) |
-| Range scanning | Gazebo LiDAR | Writer: LD06 LiDAR · Executor: ToF scanner (3 × VL53L0X on a servo, your `my_scanner.cpp`), turned into the same `/executor/scan` |
+| Range scanning | Gazebo LiDAR | Writer: LD06 LiDAR · Executor: ToF scanner (3 × VL53L0X on a servo, on its own ESP32), turned into the same `/executor/scan` |
 | Front safety | — | HC-SR04 ultrasonic on each robot: forward motion stops near an obstacle |
 | Event detection (victim, gas, fire, blocked path) | event zones in `config/events.yaml` | `event_fusion`: MQ2 gas, DHT22 heat (fire), LiDAR (blocked path); victims with the Pi Camera and YOLO on the Writer's Pi (`victim_camera`) |
 | Beacon drop | instantaneous | placed by hand where the Writer asks, then written by LoRa and confirmed by the beacon (`lora_bridge`) |
@@ -35,8 +35,9 @@ layer that touches the world changes:
  │ executor (+ SUSPECT check)           │~~~┘  + robot telemetry and gateway heartbeat
  │ lora_bridge · base_driver            │      (ADVERT frames with reserved IDs ≥ 0xFF00)
  │ serial_hub ─UART─ ESP32 ─ Ra-02 LoRa │
- │   ToF scanner (3 VL53L0X + servo) ·  │
- │   MPU6050 · HC-SR04 · 2 encoders     │
+ │   MPU6050 · HC-SR04 · 2 encoders ·   │
+ │   UART2 ◄─ scanner ESP32 (3 VL53L0X  │
+ │            on a servo)               │
  └──────────────────────────────────────┘
 ```
 
@@ -49,7 +50,7 @@ layer that touches the world changes:
 | Part | Qty | Where it goes |
 |---|---:|---|
 | Raspberry Pi 4 Model B + 32 GB micro-SD card | 2 | one per robot |
-| ESP32 DevKit | 9 | 2 robots + 5 beacons + 1 gateway dongle + 1 spare |
+| ESP32 DevKit | 9 | 2 robots + 1 Executor scanner + 5 beacons + 1 gateway dongle |
 | LoRa Ra-02 (433 MHz) + antenna | 8 | 2 robots + 5 beacons + 1 gateway dongle |
 | DC motor | 4 | 2 per robot (left, right) |
 | Optical fork encoder (IR slot + LM393) | 4 | one per motor |
@@ -82,7 +83,7 @@ wires. The 2200 mAh packs are assumed to be **3S LiPo (11.1 V)**; for 2S packs s
 | Unit | Parts |
 |---|---|
 | **Writer robot** | Pi 4 · Pi Camera · ESP32 + Ra-02 · LD06 LiDAR · HC-SR04 · MQ2 · DHT22 · 2 motors + 2 encoders · 1 L298N · 2200 mAh pack · 5 V buck |
-| **Executor robot** | Pi 4 · ESP32 + Ra-02 · ToF scanner (3 × VL53L0X on a servo) · MPU-6050 · HC-SR04 · 2 motors + 2 encoders · 1 L298N · 2200 mAh pack · 5 V buck |
+| **Executor robot** | Pi 4 · ESP32 + Ra-02 · ToF scanner (second ESP32 + 3 × VL53L0X on a servo) · MPU-6050 · HC-SR04 · 2 motors + 2 encoders · 1 L298N · 2200 mAh pack · 5 V buck |
 | **Beacons ×5** | ESP32 + Ra-02 + antenna + small battery, on a perforated board |
 | **Gateway** | ESP32 + Ra-02 dongle on the laptop's USB + NEO-6M GPS |
 | **Command post** | Laptop (can be the gateway laptop) |
@@ -103,10 +104,12 @@ the LD06 and its sensors; the Executor adds the ToF scanner and the MPU-6050.
 |---|---|---|
 | 2200 mAh 3S pack (11.1 V) | L298N `12V` input | the motors see ≈ 9 V after the L298N drop |
 | 5 V buck 3 A from the pack | Raspberry Pi 4 (USB-C or 5 V pins) | separate from the motor rail |
-| L298N `5V` output or a small 5 V buck | scanner servo (Executor), HC-SR04, MQ2 | not from the Pi's 5 V pin |
-| Pi 3V3 pin | ESP32 sensors (VL53L0X, MPU-6050, encoders, DHT22) | |
+| 5 V buck | ESP32 `VIN` (both ESP32s on the Executor), HC-SR04, MQ2 | |
+| L298N `5V` output or a second 5 V buck | scanner servo (Executor), 470 µF capacitor across it | never from an ESP32 or the Pi's 5 V pin |
+| ESP32 3V3 pin | its sensors (VL53L0X, MPU-6050, encoders, DHT22, Ra-02) | |
 
-**All grounds are connected together** (battery, L298N, Pi, ESP32, servo supply).
+**All grounds are connected together** (battery, L298N, Pi, both ESP32s, servo supply).
+While an ESP32 is on USB, disconnect its `VIN` wire.
 With 2S packs (7.4 V): the motors are weaker, and you must set `battery_empty_v: 7.0` and
 `battery_full_v: 8.4` in `config/hardware/<robot>.yaml`.
 A 2200 mAh pack runs a robot for about 30–45 minutes: charge both packs before a demonstration.
@@ -124,9 +127,28 @@ Remove the ENA/ENB jumpers on the L298N, otherwise the speed (PWM) has no effect
 
 ### 1.3 Raspberry Pi ↔ ESP32 (serial link, 921600 baud)
 
-Pi GPIO14 (TXD) → ESP32 RX0 · Pi GPIO15 (RXD) ← ESP32 TX0 · GND–GND (both 3.3 V logic).
+| Pi pin | Robot ESP32 |
+|---|---|
+| GPIO14 TXD (physical pin 8) | RX0 (GPIO3) |
+| GPIO15 RXD (physical pin 10) | TX0 (GPIO1) |
+| GND (physical pin 6) | GND |
 
-### 1.4 ESP32 connections (`firmware/robot_esp32/robot_config.h`)
+Both sides are 3.3 V logic, so no level shifter is needed. On the Executor the chain is:
+
+```
+ scanner ESP32              robot ESP32                         Raspberry Pi 4
+ 3 x VL53L0X + servo        LoRa, IMU, encoders, ultrasonic
+   GPIO17 (TX2) ──────────► GPIO16 (RX2)
+                115200      TX0 ─────────────────────────────► GPIO15 RXD
+                            RX0 ◄───────────────────────────── GPIO14 TXD
+                                          921600
+   GND ──────────────────── GND ────────────────────────────── GND
+```
+
+The robot ESP32 passes the scanner's `S` lines to the Pi unchanged, so the Pi software is the
+same as with any other scanner.
+
+### 1.4 Robot ESP32 connections (`firmware/robot_esp32/robot_config.h`)
 
 | Part | ESP32 pins | Robot |
 |---|---|---|
@@ -138,8 +160,17 @@ Pi GPIO14 (TXD) → ESP32 RX0 · Pi GPIO15 (RXD) ← ESP32 TX0 · GND–GND (bot
 | MQ2 gas | AO → divider (10 kΩ/10 kΩ) → IO34, DO → divider → IO27, VCC 5 V | Writer |
 | DHT22 | data → IO4, 10 kΩ pull-up to 3V3 | Writer |
 | MPU-6050 | SDA 21, SCL 22, AD0 → GND (address 0x68), 3V3 | Executor |
-| VL53L0X ×3 | SDA 21, SCL 22 (shared), 3V3; XSHUT → IO25, IO33, IO15 (sensor 1, 2, 3) | Executor |
-| Scanner servo | signal → IO13, 5 V from the L298N `5V` or a buck, common GND | Executor |
+| Scanner ESP32 link | IO16 (RX2) ← scanner ESP32 IO17 (TX2), common GND | Executor |
+
+### 1.5 Scanner ESP32 connections (Executor, `firmware/scanner_esp32/scanner_esp32.ino`)
+
+| Part | Scanner ESP32 pins |
+|---|---|
+| VL53L0X ×3 | SDA → IO21, SCL → IO22 (shared by all three), VIN → 3V3, GND |
+| XSHUT of sensors 1, 2, 3 | IO25, IO33, IO15 |
+| Servo (SG90 / MG90) | signal → IO13, + and − on the separate 5 V rail |
+| Link to the robot ESP32 | IO17 (TX2) → robot ESP32 IO16 |
+| Power | VIN ← 5 V buck, GND common |
 
 **Encoders:** each optical fork has one output, so direction comes from the motor command
 (`encoder_mode: single`). Fix a slotted disc on each motor shaft (or wheel) so it turns
@@ -149,27 +180,29 @@ through the fork. Power the encoders from 3V3 so their output stays safe for the
 outwards, with sensor 1 facing forward when the servo is at its start angle (30°). The servo
 sweeps 115° back and forth, so each sensor covers its own third of the circle and every sweep
 is a full 360° scan (72 points, 5° apart, up to about 2 m, about one scan per second). Mount it
-on top of the robot with nothing blocking the beams.
+on top of the robot with nothing blocking the beams, and leave slack in the wires for the sweep.
 
-The scanner code is **your own file**, `firmware/robot_esp32/my_scanner.cpp` (a starter based
-on the Adafruit library is provided). The robot firmware calls `myScannerBegin()` once and
-`myScannerTick()` on every loop; your code prints one line per servo position:
+The scanner ESP32 prints one line per servo position:
 
 ```
 S <servo_deg> <mm_1> <mm_2> <mm_3>        e.g.  S 35 812 0 1490   (0 = nothing seen)
 ```
 
-No `delay()` in `myScannerTick()`, no `Serial.begin`/`Wire.begin` (`my_scanner.h` gives the
-rules). The Pi (`serial_hub`) turns each sweep into `/executor/scan`. Where the sensors point is
+The Pi (`serial_hub`) turns each sweep into `/executor/scan`. Where the sensors point is
 set in `config/hardware/executor.yaml`: `tof_servo_start_deg` (servo angle where sensor 1 faces
 forward), `tof_mount_deg` (0, 120, 240) and `tof_sweep_sign` (-1 if a larger servo angle turns
-the sensors anticlockwise).
+the sensors anticlockwise). If you change the sweep (`SCAN_*`, `TOF_MAX_MM`), change it in
+`scanner_esp32.ino`, `robot_config.h` and `executor.yaml` together.
+
+**Without a second ESP32:** wire the VL53L0X and the servo to the robot ESP32 on the same pins
+as in 1.5 and set `SCANNER` to `SCANNER_TOF` in `robot_config.h`; it then runs
+`firmware/robot_esp32/my_scanner.cpp` itself.
 
 **Swapping parts between robots:** in `robot_config.h`, `SCANNER` chooses LD06 or ToF and
 `IMU_ENABLED` chooses where the MPU-6050 is. Then update `use_imu_yaw`, `lidar_bins` and
 `lidar_range_max_m` in `config/hardware/<robot>.yaml`.
 
-### 1.5 Pi Camera (Writer, victim detection)
+### 1.6 Pi Camera (Writer, victim detection)
 
 The camera is read by the **Writer's Raspberry Pi**, not by the ESP32: `victim_camera` runs YOLO
 person detection on the Pi and publishes each confirmed person on `/writer/victims`;
@@ -207,25 +240,31 @@ Arduino IDE 2 or arduino-cli with these, all from the Library Manager:
 - board package **esp32 by Espressif (3.x)**;
 - library **LoRa** by Sandeep Mistry (0.8.0);
 - library **DHT sensor library** by Adafruit (Writer);
-- libraries **Adafruit_VL53L0X** by Adafruit and **ESP32Servo** (Executor, used by `my_scanner.cpp`).
+- libraries **Adafruit_VL53L0X** by Adafruit and **ESP32Servo** (Executor scanner ESP32).
+
+Board: **ESP32 Dev Module**.
 
 | Board | Sketch | Setting |
 |---|---|---|
 | Writer ESP32 | `firmware/robot_esp32/` | `#define ROBOT_IS_WRITER 1` |
 | Executor ESP32 | `firmware/robot_esp32/` | `#define ROBOT_IS_WRITER 0` |
+| Executor scanner ESP32 | `firmware/scanner_esp32/` | — |
 | Gateway dongle | `firmware/lora_network/ready_to_upload/dongle/` | — (GPS forwarding is on) |
 | Each beacon (×5) | `firmware/lora_network/ready_to_upload/beacon/` | — |
 | Any new board, first | `firmware/lora_network/ready_to_upload/radio_check/` | checks the Ra-02 wiring |
 
 **Unplug the robot ESP32's USB cable after flashing**: its serial port is shared with the Pi link.
 
-**Check:** on the serial monitor (robots 921600 baud, dongle and beacons 115200):
+**Check:** on the serial monitor (robots 921600 baud, scanner, dongle and beacons 115200):
 - Writer ESP32: `INFO` shows `radio=1 encoders=1 ultrasonic=1` and `lidar_packets` rising;
   `ENC` lines change when a wheel is turned by hand; `US` lines follow your hand in front of
   the ultrasonic sensor.
-- Executor ESP32: `INFO` shows `imu=1 tof_scanner=my_scanner`; at start-up
-  `# tof scanner: sensors 1 1 1`; the servo sweeps and `S ...` lines arrive (about 24 per
-  second); a hand in front of a sensor changes its distance.
+- Scanner ESP32 alone (USB): `# tof scanner: sensors 1 1 1` (repeated every 5 s); the servo
+  sweeps and `S ...` lines arrive (about 20 per second); a hand in front of a sensor changes
+  its distance.
+- Executor ESP32 (scanner powered and linked): `INFO` shows `imu=1 tof_scanner=remote` and
+  `scan_lines` rising; the same `S ...` lines appear. `# scanner silent` means no line arrives
+  on IO16: check the scanner's power, IO17 → IO16 and the common GND.
 - Beacon: `STATUS` shows the radio settings. Dongle: `PING` → `PONG`; outdoors, `$GPGGA` lines
   appear once per second.
 
@@ -442,7 +481,7 @@ link is TCP with store and forward (outages are buffered on both ends).
 | Symptom | Cause and fix |
 |---|---|
 | No `/writer/scan` | LiDAR TX not on IO16, or `LIDAR_MOTOR_ON_LEVEL` wrong; check `INFO` lidar counters |
-| No `/executor/scan` | No `S` lines on the ESP32 serial monitor: check `my_scanner.cpp`. `ERR tof_N_not_found`: check SDA/SCL and the XSHUT wire of sensor N. Servo not sweeping: check its 5 V supply and common GND. `S` lines but no scan: the servo angle must go back and forth (a sweep ends when it turns back) |
+| No `/executor/scan` | No `S` lines on the scanner ESP32's serial monitor: check its power. `S` lines there but `# scanner silent` on the robot ESP32: check IO17 → IO16 and the common GND. `ERR tof_N_not_found`: check SDA/SCL and the XSHUT wire of sensor N. Servo not sweeping: check its 5 V supply and common GND. `S` lines but no scan: the servo angle must go back and forth (a sweep ends when it turns back) |
 | Executor scan rotated or mirrored | sensor 1 not facing forward at `tof_servo_start_deg` (set `lidar_yaw_offset_deg`), or the servo turns the other way (`tof_sweep_sign: -1`) in `executor.yaml` |
 | Robot will not drive forward | the ultrasonic sees something closer than `front_stop_m` (check `/<robot>/ultrasonic`; a cable in front of the sensor is enough) |
 | No `$GPGGA` lines from the dongle | GPS TX not on IO16, or indoors: the NEO-6M needs the sky (first fix can take several minutes) |
