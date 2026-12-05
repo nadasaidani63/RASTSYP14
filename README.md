@@ -44,6 +44,15 @@ The decision-making software is the same in simulation and on the robots. Only t
 touches the world changes (Gazebo ↔ motor/sensor drivers, simulated radio ↔ real LoRa). The
 table at the top of the [implementation guide](docs/IMPLEMENTATION_GUIDE.md) lists each swap.
 
+### Demonstration arena
+
+The prototype runs in a 3 m × 3 m arena. Writer and Executor start side by side behind the
+entrance line, with the 5 beacons ready to be placed. The arena holds two victims (V01, V02),
+one fire (F01) and a blocked path under a collapsed slab (P01); the blue line is the Writer's
+planned exploration route.
+
+![Demonstration arena, 3 m by 3 m: Writer and Executor at the entrance, victims V01 and V02, fire F01, blocked path P01 and the Writer route](docs/diagrams/arena_map.png)
+
 ## Mission workflow
 
 ![Six numbered steps: explore, record, relay, translate, brief and resolve; results return to the same beacons](docs/diagrams/data_flow.svg)
@@ -101,13 +110,14 @@ In each one the system resolved one fire and two victim memories.
 | Returns home | 1 / 1 | 2 / 2 | 317 s | [Log](docs/results/run_return.log) · [snapshot](docs/results/run_return_state.json) |
 
 These timings stop when the objectives are complete, **before the return journeys finish**. They are
-single runs, not averages or reliability estimates. The 5 October spacious-layout
-[snapshot](docs/results/run_spacious_state.json) records all three resolved events, with both
-Executor robots back at the entrance:
+single runs, not averages or reliability estimates. The figure below comes from the **Gazebo
+simulation** (the simulated mine, with its separate fire robot), not from the arena: the
+5 October spacious-layout [snapshot](docs/results/run_spacious_state.json) records all three
+resolved events, with both Executor robots back at the entrance:
 
-![Recorded mission separated into Writer memory, fire response and victim rescue, using the 5 October snapshot](docs/diagrams/mission_maps.svg)
+![Recorded Gazebo simulation mission separated into Writer memory, fire response and victim rescue, using the 5 October snapshot](docs/diagrams/mission_maps.svg)
 
-**Automated tests:** 415 pass and 11 are skipped when ROS is absent. They cover:
+**Automated tests:** 424 pass and 11 are skipped when ROS is absent. They cover:
 
 - **Protocol and memory:** encoding, aging, placement and persistence.
 - **Radio and links:** the RF mesh, the LoRa link and the uplink.
