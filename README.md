@@ -143,6 +143,15 @@ Follow [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md) step by step
 
 ### Simulation
 
+The [Gazebo mine world](src/living_map_sim/worlds/mine.sdf) uses a
+30 m × 20 m floor with walls that form corridors and branches. The Writer
+starts at the western entrance, where the Executor, Firebot and gateway
+are also positioned.
+
+The world includes two victim markers (`V01`, `V02`), two gas-zone markers
+(`H01`, `H02`) in the northern branches, and one fire marker (`F01`) in the
+southern part of the mine.
+
 Use Ubuntu 24.04, ROS 2 Jazzy and Gazebo Harmonic with a working OpenGL desktop. The suggested
 machine has 8 CPU cores and 16 GB of RAM. Installation details are in
 [instructions.md](instructions.md).
