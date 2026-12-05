@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 610" width="840" height="610" role="img" aria-labelledby="title desc">
+<title id="title">LivingMap Gazebo mine layout</title>
+<desc id="desc">Top-down view of the 30 by 20 metre floor, showing walls, spawn locations, gateway, victims, gas zones and fire marker.</desc>
+<rect width="840" height="610" rx="12" fill="#fff"/>
+<g font-family="system-ui, sans-serif" fill="#18273a">
+<text x="60" y="36" font-size="24" font-weight="700">Gazebo mine layout</text>
+<text x="780" y="35" font-size="15" text-anchor="end">living_map_mine · 30 m × 20 m floor</text>
+<rect x="60" y="64" width="720" height="480" fill="#f6f8fb" stroke="#8796a9"/>
+<g fill="#2c3b4b"><rect x="84" y="179.8" width="576" height="8.399999999999999"><title>wall0</title></rect>
+<rect x="84" y="419.79999999999995" width="576" height="8.399999999999999"><title>wall1</title></rect>
+<rect x="655.8" y="184" width="8.399999999999999" height="240"><title>wall2</title></rect>
+<rect x="223.79999999999998" y="184" width="8.399999999999999" height="96"><title>wall3</title></rect>
+<rect x="276" y="263.79999999999995" width="192" height="8.399999999999999"><title>wall4</title></rect>
+<rect x="426" y="263.79999999999995" width="84" height="8.399999999999999"><title>wall5</title></rect>
+<rect x="415.79999999999995" y="184" width="8.399999999999999" height="96"><title>wall6</title></rect>
+<rect x="535.8" y="184" width="8.399999999999999" height="96"><title>wall7</title></rect>
+<rect x="504" y="395.79999999999995" width="72" height="8.399999999999999"><title>wall8</title></rect></g>
+<g font-size="15" font-weight="600">
+<circle cx="593.76" cy="312.64" r="9.600000000000001" fill="#187446" fill-opacity=".24" stroke="#187446" stroke-width="2"/><text x="608.36" y="307.64" fill="#187446">V01</text>
+<circle cx="384" cy="308.79999999999995" r="9.600000000000001" fill="#187446" fill-opacity=".24" stroke="#187446" stroke-width="2"/><text x="398.6" y="303.79999999999995" fill="#187446">V02</text>
+<circle cx="504" cy="229.60000000000002" r="24" fill="#9f3036" fill-opacity=".24" stroke="#9f3036" stroke-width="2"/><text x="533" y="224.60000000000002" fill="#9f3036">H01</text>
+<circle cx="312" cy="227.2" r="24" fill="#9f3036" fill-opacity=".24" stroke="#9f3036" stroke-width="2"/><text x="341" y="222.2" fill="#9f3036">H02</text>
+<circle cx="456" cy="397.6" r="19.200000000000003" fill="#a74f0d" fill-opacity=".24" stroke="#a74f0d" stroke-width="2"/><text x="480.2" y="392.6" fill="#a74f0d">F01</text>
+<circle cx="156" cy="304" r="5" fill="#144590"/><text x="164" y="320" fill="#144590">Writer</text>
+<circle cx="108" cy="352" r="5" fill="#144590"/><text x="116" y="344" fill="#144590">Executor</text>
+<circle cx="108" cy="256" r="5" fill="#144590"/><text x="116" y="248" fill="#144590">Firebot</text>
+<rect x="116" y="300" width="8" height="8" fill="#64438d"/>
+<text x="104" y="294" fill="#64438d">Gateway</text>
+</g>
+<path d="M744 121 V86 M738 93 L744 86 L750 93" fill="none" stroke="#18273a" stroke-width="2"/>
+<text x="744" y="141" text-anchor="middle" font-size="14">+Y</text>
+<path d="M646 511 v6 h120 v-6" fill="none" stroke="#18273a" stroke-width="2"/>
+<text x="706" y="507" font-size="14" text-anchor="middle">5 m</text>
+<g font-size="15">
+<text x="60" y="578" fill="#144590">● Robot start</text>
+<text x="210" y="578" fill="#64438d">■ Gateway</text>
+<text x="350" y="578" fill="#187446">● Victim</text>
+<text x="470" y="578" fill="#9f3036">● Gas zone</text>
+<text x="612" y="578" fill="#a74f0d">● Fire</text>
+</g>
+</g>
+</svg>

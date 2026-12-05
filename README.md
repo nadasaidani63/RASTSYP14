@@ -151,6 +151,10 @@ The world includes two victim markers (`V01`, `V02`), two gas-zone markers
 (`H01`, `H02`) in the northern branches, and one fire marker (`F01`) in the
 southern part of the mine.
 
+![Top-down Gazebo mine layout showing the walls, robot starting positions, gateway, victims, gas zones and fire marker](docs/diagrams/gazebo_mine_layout.svg)
+
+*Simulation layout drawn from the positions and dimensions in `mine.sdf`.*
+
 Use Ubuntu 24.04, ROS 2 Jazzy and Gazebo Harmonic with a working OpenGL desktop. The suggested
 machine has 8 CPU cores and 16 GB of RAM. Installation details are in
 [instructions.md](instructions.md).
