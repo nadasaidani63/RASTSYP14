@@ -71,7 +71,7 @@ class Executor(Node):
         # Fire is approached from outside its flames before extinguishing it.
         self.declare_parameter("fire_tolerance_m", 2.8)
         self.declare_parameter("fire_core_m", 1.0)
-        # Multiplies the hazard keep-out radii of policy.KEEPOUT_M (mine-sized: fire 1.8 m).
+        # Multiplies the hazard keep-out radii of policy.KEEPOUT_M (simulation-sized: fire 1.8 m).
         # The 3 m demonstration arena uses 0.3 (config/hardware/platform.yaml).
         self.declare_parameter("keepout_scale", 1.0)
         self.declare_parameter("assist_s", 3.0)
@@ -85,7 +85,7 @@ class Executor(Node):
         self.declare_parameter("suspect_scans_needed", 5)
         self.declare_parameter("suspect_write_timeout_s", 20.0)
         # After its last objective the robot can drive back to where it started,
-        # clearing the tunnels for other robots (used by the fire robot).
+        # clearing the corridors for other robots (used by the fire robot).
         self.declare_parameter("return_home_after_mission", False)
 
         self.robot_id = str(self.get_parameter("robot_id").value)
@@ -206,7 +206,7 @@ class Executor(Node):
         self.current_goal = None
         self.pending_write = None
         self.phase = ""
-        if self.homing == "returning to the entrance to clear the tunnels":
+        if self.homing == "returning to the entrance to clear the corridors":
             self.homing = "return to the entrance halted by emergency stop"
         if self.mission is not None and not self.complete and not self.failed:
             self._fail("halted by emergency stop")
@@ -962,7 +962,7 @@ class Executor(Node):
                 3.0, self.pose or self.home) or self.home
         goal.pose.pose.position.x, goal.pose.pose.position.y = self.home_goal
         goal.pose.pose.orientation.w = 1.0
-        self.homing = "returning to the entrance to clear the tunnels"
+        self.homing = "returning to the entrance to clear the corridors"
         self.get_logger().info("Mission done: returning to the entrance")
 
         def sent(future):
@@ -999,7 +999,7 @@ class Executor(Node):
     def _stop_if_home(self) -> None:
         """Close enough to the parking spot is home: stop instead of fine-adjusting in place."""
         home = self.home_goal or self.home
-        if (self.homing != "returning to the entrance to clear the tunnels" or self.pose is None
+        if (self.homing != "returning to the entrance to clear the corridors" or self.pose is None
                 or home is None
                 or math.dist(self.pose, home) > float(self.get_parameter("home_tolerance_m").value)):
             return

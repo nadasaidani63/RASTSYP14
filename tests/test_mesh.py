@@ -34,13 +34,13 @@ def test_world_walls_are_loaded_in_the_writer_map_frame():
     assert any(abs(x + 2.0) < 1e-6 and w == pytest.approx(0.3) for x, _y, w, _h in WALLS)
 
 
-def test_rock_walls_attenuate_the_link():
+def test_walls_attenuate_the_link():
     model = RFModel(walls=WALLS)
     open_floor = model.link(GATEWAY_XY, HOME_DOOR)
-    behind_rock = model.link(GATEWAY_XY, CORRIDOR)
+    behind_walls = model.link(GATEWAY_XY, CORRIDOR)
     assert open_floor.walls == 0 and open_floor.probability > 0.9
-    assert behind_rock.walls == 2 and behind_rock.probability == 0.0
-    assert behind_rock.rssi_dbm < open_floor.rssi_dbm - 15
+    assert behind_walls.walls == 2 and behind_walls.probability == 0.0
+    assert behind_walls.rssi_dbm < open_floor.rssi_dbm - 15
 
 
 def test_segment_wall_crossing_counts_each_wall_once():

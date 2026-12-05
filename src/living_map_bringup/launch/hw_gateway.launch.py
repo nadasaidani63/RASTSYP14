@@ -1,6 +1,6 @@
-"""Gateway at the mine entrance (a Raspberry Pi or laptop with the LoRa USB dongle).
+"""Gateway at the building entrance (a Raspberry Pi or laptop with the LoRa USB dongle).
 
-    export ROS_DOMAIN_ID=42            # mine side: same id as the robots
+    export ROS_DOMAIN_ID=42            # inside side: same id as the robots
     ros2 launch living_map_bringup hw_gateway.launch.py command_post_host:=192.168.1.10
 
 serial_hub (dongle) + lora_bridge (role gateway) feed the gateway node exactly

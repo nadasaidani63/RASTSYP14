@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc"><title id="title">LivingMap system architecture</title><desc id="desc">All inside-to-outside system traffic passes through the radio mesh and the Outside Network gateway. Mission briefs return through the gateway at the entrance.</desc>
 <rect x="0" y="0" width="1200" height="520" rx="0" fill="#ffffff" stroke="none"/>
 <text x="32" y="31" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" fill="#168575">01 / SYSTEM ARCHITECTURE</text>
-<text x="32" y="67" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#14293d">The mine keeps the memory.</text>
+<text x="32" y="67" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#14293d">The building keeps the memory.</text>
 <text x="32" y="96" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#607286">One communication boundary. Three robot roles. Knowledge survives the Writer.</text>
 <rect x="25" y="126" width="656" height="320" rx="15" fill="#f3f6fa" stroke="none"/>
 <rect x="704" y="126" width="244" height="320" rx="15" fill="#ecf7f4" stroke="none"/>
 <rect x="970" y="126" width="205" height="320" rx="15" fill="#f3f6fa" stroke="none"/>
-<text x="45" y="154" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" fill="#2563eb">GPS-DENIED MINE</text>
+<text x="45" y="154" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" fill="#2563eb">GPS-DENIED BUILDING</text>
 <text x="724" y="154" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" fill="#168575">OUTSIDE NETWORK AREA</text>
 <text x="989" y="154" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start" fill="#14293d">COMMAND POST</text>
 <rect x="45" y="174" width="222" height="117" rx="12" fill="#ffffff" stroke="#dce4ec"/>

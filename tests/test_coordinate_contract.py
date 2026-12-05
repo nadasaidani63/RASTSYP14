@@ -32,8 +32,8 @@ def test_generated_simulation_files_are_up_to_date():
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_no_phase1_mine_left():
-    assert not (ROOT / "src/living_map_sim/worlds/mine.sdf").exists()
+def test_the_only_world_is_the_arena():
+    assert [p.name for p in (ROOT / "src/living_map_sim/worlds").iterdir()] == ["arena.sdf"]
     assert ET.parse(WORLD).getroot().find("world").get("name") == "living_map_arena"
 
 

@@ -19,8 +19,8 @@ DEFAULT_ANCHOR = {
     "longitude": 10.1815,
     "altitude": 10.0,
     "heading_deg": 0.0,
-    "map_x": -1.5,
-    "map_y": 0.0,
+    "map_x": 4.4,      # simulated gateway in the arena home room (config/gps_anchor.yaml)
+    "map_y": -5.2,
 }
 
 

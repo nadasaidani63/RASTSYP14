@@ -1,6 +1,6 @@
 """Real Writer robot (run ON the Writer's Raspberry Pi 4).
 
-    export ROS_DOMAIN_ID=42            # same id on Writer, Executor and gateway (mine side)
+    export ROS_DOMAIN_ID=42            # same id on Writer, Executor and gateway (inside side)
     ros2 launch living_map_bringup hw_writer.launch.py [camera:=false] [auto_explore:=false] [arena_events:=true] [guided:=true]
 
 guided:=true (default) replaces frontier exploration with the arena video route (config/arena/arena.yaml,

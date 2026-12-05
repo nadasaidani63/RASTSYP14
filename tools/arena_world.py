@@ -5,7 +5,7 @@
     python3 tools/arena_world.py --check  # exit 1 if any of them is out of date (used by tests)
 
 The real robots drive on the 3 m x 3 m arena. The simulated robots (a 1.5x SubT X2 Writer, a
-Husky Executor, a FireBot) are mine-sized, so the simulation builds the SAME layout at
+Husky Executor, a FireBot) are full-size, so the simulation builds the SAME layout at
 SIM_SCALE (8:1, a 24 m x 24 m arena). Every tuned Nav2 / SLAM / mission parameter of the
 simulation stays valid, and the layout, doors, rooms and route are those of the real arena.
 
@@ -35,7 +35,7 @@ spec.loader.exec_module(AL)
 SIM_SCALE = 8.0
 WRITER_WORLD = (-11.0, 0.0)          # Writer spawn in the Gazebo world (map origin)
 WALL_T, WALL_H = 0.3, 1.5            # simulated wall thickness / height (m)
-# Simulated detection radii (m): the mine-tuned values of the simulated event sensor.
+# Simulated detection radii (m): the tuned values of the simulated event sensor.
 SIM_DETECTION = {"VICTIM": 2.0, "GAS_HAZARD": 3.0, "FIRE": 2.5, "BLOCKED_PATH": 1.4}
 COLORS = {"home_room": ".78 .78 .76", "victim_room": ".78 .78 .76", "fire_room": ".78 .78 .76",
           "building": ".85 .38 .06"}
@@ -100,7 +100,7 @@ def world_sdf(arena: dict) -> str:
                           COLORS.get(group, ".78 .78 .76")))
     for name, (x0, y0, x1, y1) in AL.obstacles(arena):
         a, b = world(frame, x0, y0), world(frame, x1, y1)
-        # Named wall_* so it also attenuates the simulated radio, like the rock walls.
+        # Named wall_* so it also attenuates the simulated radio, like the walls.
         parts.append(_box(f"wall_{name}", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.45,
                           abs(b[0] - a[0]), abs(b[1] - a[1]), 0.9, ".33 .32 .30"))
     for name, (x0, y0, x1, y1) in AL.walkways(arena):

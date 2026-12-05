@@ -37,7 +37,7 @@ def _frame_bytes(data) -> bytes:
 
 
 class Gateway(Node):
-    """The Outside Network Area: the only bridge between the mine radio and the world.
+    """The Outside Network Area: the only bridge between the inside radio and the world.
 
     Inside, it hears the beacon mesh and robot telemetry relayed over it.
     Outside, it talks to the distant command post over the long-distance link.
@@ -103,7 +103,7 @@ class Gateway(Node):
         return_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                                 reliability=ReliabilityPolicy.RELIABLE)
         self.writer_return_pub = self.create_publisher(Bool, "/living_map/writer_return_request", return_qos)
-        # Emergency stop: one latched broadcast on the mine radio, naming the robots the
+        # Emergency stop: one latched broadcast on the inside radio, naming the robots the
         # mesh can reach. A robot that joins later hears the latest state.
         self.estop_pub = self.create_publisher(String, ESTOP_TOPIC, return_qos)
         self.create_subscription(ByteMultiArray, "gateway/rf_rx", self.on_packet, 50)
@@ -320,7 +320,7 @@ class Gateway(Node):
                 self.seen_mission_requests.pop(next(iter(self.seen_mission_requests)))
 
     def on_estop(self, payload: dict) -> None:
-        """Relay an operator E-STOP (or release) onto the mine radio and report who heard it."""
+        """Relay an operator E-STOP (or release) onto the inside radio and report who heard it."""
         request_id = payload.get("request_id")
         if not isinstance(request_id, str) or not 1 <= len(request_id) <= 64:
             return

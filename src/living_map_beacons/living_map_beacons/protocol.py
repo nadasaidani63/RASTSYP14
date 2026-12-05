@@ -12,7 +12,7 @@ A beacon is always dropped where the Writer stands, so its own position is a
 place a robot has physically reached. For an event beacon carrying
 ``FLAG_STANDOFF`` the guidance vector points from that safe spot to the event
 ("FIRE - 4 m ahead"). For a chain beacon it points to the next beacon deeper
-in the mine. Coordinates use centimetres, angles centi-degrees and confidence
+in the building. Coordinates use centimetres, angles centi-degrees and confidence
 0..100 percent.
 """
 from __future__ import annotations

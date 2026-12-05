@@ -10,7 +10,7 @@ setup(
     zip_safe=True,
     maintainer="LivingMap Team",
     maintainer_email="team@example.com",
-    description="Gateway at the mine entrance: beacon memory store, GPS translation, uplink forwarding",
+    description="Gateway at the building entrance: beacon memory store, GPS translation, uplink forwarding",
     license="Apache-2.0",
     entry_points={"console_scripts": {"gateway = living_map_gateway.node:main"}},
 )

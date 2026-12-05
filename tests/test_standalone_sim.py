@@ -115,7 +115,7 @@ def test_brief_is_refused_unless_the_robot_is_at_the_entrance():
     rt = started("destroyed")
     run_until(rt, lambda: any(m["event_type"] == 1 for m in rt.state.snapshot().get("memories", [])), 300)
     victim = next(m for m in rt.state.snapshot()["memories"] if m["event_type"] == 1)
-    rt.sim.robots["executor"].pose = (15.0, 0.0)          # far inside the mine
+    rt.sim.robots["executor"].pose = (15.0, 0.0)          # far inside the arena
     rt.sim._topology()
     error = rt.sim.request_mission({"robot_id": "executor", "target_beacon_ids": [victim["beacon_id"]]})
     assert error and "entrance" in error

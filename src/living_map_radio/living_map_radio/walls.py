@@ -1,7 +1,7 @@
-"""Read RF-blocking rock walls from the Gazebo world, in the Writer map frame.
+"""Read RF-blocking walls from the Gazebo world, in the Writer map frame.
 
 The radio channel is part of the simulated physics, so it uses the world's
-ground-truth geometry, exactly as real rock would attenuate a real signal. No
+ground-truth geometry, exactly as real walls would attenuate a real signal. No
 robot receives this information.
 """
 from __future__ import annotations

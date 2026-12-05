@@ -14,7 +14,7 @@ Visualization Manager:
       Class: rviz_default_plugins/Grid
       Color: 90; 90; 95
       Enabled: true
-      Name: Mine grid
+      Name: Arena grid
       Plane: XY
       Plane Cell Count: 30
       Reference Frame: <Fixed Frame>
@@ -151,7 +151,7 @@ Visualization Manager:
     Current:
       Angle: 0
       Class: rviz_default_plugins/TopDownOrtho
-      Name: Mine overview
+      Name: Arena overview
       Scale: 42
       Target Frame: <Fixed Frame>
       X: 9.2

@@ -16,22 +16,22 @@ automated tests (`tests/`) · ⚪ implemented, not yet demonstrated in a recorde
 | 3 | **Writer battery low** | Battery model: charge needed to drive home × 1.5 + 10 % | Writer turns back *before* it can no longer get home | 🔵 |
 | 4 | **Writer battery depleted** | Charge reaches 0 % | Treated like a loss: dying gasp, then silence; its memories remain | 🔵 battery model |
 | 5 | **Writer cannot get home** | 3 failed attempts to reach the entrance | Writer declares itself STUCK; its knowledge is already out | 🔵 return state machine |
-| 6 | **Executors block each other** | A robot parked in a passage; a robot that cannot turn next to a wall | Scene secured before the Executor goes in; every robot returns to the entrance after its last target; stops keep 1.4 m to turn; arrival within tolerance instead of fighting for the exact spot | 🟢 found in testing and fixed |
-| 7 | **A target cannot be reached** | No safe stop within tolerance, or Nav2 retries exhausted | That target is reported "not reached" and skipped; the robot continues with the others; MISSION FAILED only if none was reached; inspect target details because MISSION COMPLETE can include partial success | 🟢 a victim placed beside the blocked path in the far east room was reported, not faked |
-| 8 | **Navigation stack fails to start** | A Nav2 lifecycle reply is lost under load; no progress for 15 s | A bringup guard completes the activation of the stalled nodes | 🟢 repaired a stalled Writer stack live |
-| 9 | **Simulator freezes at start-up** | No simulation clock 40 s after launch | A start-up guard kills the frozen Gazebo; the launch respawns it | 🟢 freeze reproduced on purpose; robots ready 49 s after launch |
+| 6 | **Executors block each other** | A robot parked in a passage; a robot that cannot turn next to a wall | Scene secured before the Executor goes in; every robot returns to the entrance after its last target; stops keep 1.4 m to turn; arrival within tolerance instead of fighting for the exact spot | 🔵 found in testing and fixed (`tests/test_demo_control.py`) |
+| 7 | **A target cannot be reached** | No safe stop within tolerance, or Nav2 retries exhausted | That target is reported "not reached" and skipped; the robot continues with the others; MISSION FAILED only if none was reached; inspect target details because MISSION COMPLETE can include partial success | 🔵 the target is reported "not reached" and skipped (`tests/test_standalone_sim.py`) |
+| 8 | **Navigation stack fails to start** | A Nav2 lifecycle reply is lost under load; no progress for 15 s | A bringup guard completes the activation of the stalled nodes | ⚪ Gazebo guard (`nav2_guard`), to re-check on the arena |
+| 9 | **Simulator freezes at start-up** | No simulation clock 40 s after launch | A start-up guard kills the frozen Gazebo; the launch respawns it | ⚪ Gazebo guard (`sim_guard`), to re-check on the arena |
 
 ## Beacons and radio
 
 | # | Failure | Detection | System response | Evidence |
 |---|---|---|---|---|
 | 10 | **Beacon destroyed** | Fault injection; it stops transmitting | The mesh re-routes around it; its memory remains at the gateway and in every brief | 🔵 re-routing or unreachable report (`tests/test_mesh.py`) · ⚪ in a recorded arena run |
-| 11 | **Rock blocks the radio** (deep drifts) | Writer measures its link into the mesh | Drops a RELAY beacon before the link falls below 85 %; frames flood hop by hop | 🟢 flooding: memories from behind walls arrive in 2–3 hops · 🔵 relay drop |
+| 11 | **Walls block the radio** (deep rooms) | Writer measures its link into the mesh | Drops a RELAY beacon before the link falls below 85 %; frames flood hop by hop | 🟢 memories from the fire room and the end room reach the gateway over several hops · 🔵 relay drop |
 | 12 | **Robot out of radio reach** | No telemetry for 4 s | Dashboard marks it *radio silent*; the gateway refuses commands it cannot deliver | 🟢 destroyed Writer · 🔵 |
 | 13 | **Corrupted frame** | CRC32 mismatch | Frame rejected, never stored | 🔵 |
 | 14 | **Duplicate or out-of-order frame** | (mission, beacon, sequence) key; sequence comparison | Duplicates dropped; an older copy never overwrites a newer memory | 🔵 |
 | 15 | **Invalid beacon update** | Request does not name the same memory, or is not a resolve | Rejected; a robot can only mark an event resolved, never move or rewrite a memory | 🔵 |
-| 16 | **Beacon update not acknowledged** | The robot does not hear the resolved version within 20 s | The robot resends every second, then completes anyway and says the update is unconfirmed | 🔵 · 🟢 acknowledged in every run |
+| 16 | **Beacon update not acknowledged** | The robot does not hear the resolved version within 20 s | The robot resends every second, then completes anyway and says the update is unconfirmed | 🔵 · 🟢 acknowledged in every arena run |
 | 17 | **Beacon dispenser running low** | Count vs capacity (30) | Last 4 beacons reserved for events; relays may use half the reserve | 🔵 |
 
 ## Information and links
@@ -39,11 +39,11 @@ automated tests (`tests/`) · ⚪ implemented, not yet demonstrated in a recorde
 | # | Failure | Detection | System response | Evidence |
 |---|---|---|---|---|
 | 18 | **Information goes stale** | Per-type age policy + TTL in each frame | FRESH → AGING → STALE → EXPIRED; expired memories ignored; stale hazards **still avoided** | 🔵 |
-| 19 | **The situation changes during the mission** | A robot hears a new hazard, or hears that a fire is out | Its planning map is updated and its route re-planned | 🟢 earlier runs, recorded when both Executors were briefed together: the Executor re-planned when the fire robot reported the fire out · under the current scene-first order the Executor is briefed after the fire is out, so it starts with the fire already resolved |
-| 20 | **Satellite link outage** | Link status | Gateway keeps only the newest state and sends it on recovery; commands sent meanwhile are delivered on recovery | 🟢 20 s outage during exploration, run completed · 🔵 |
+| 19 | **The situation changes during the mission** | A robot hears a new hazard, or hears that a fire is out | Its planning map is updated and its route re-planned | 🔵 re-planning on new memories (`tests/test_executor_policy.py`) · under the scene-first order the Executor is briefed after the fire is out, so it starts with the fire already resolved |
+| 20 | **Satellite link outage** | Link status | Gateway keeps only the newest state and sends it on recovery; commands sent meanwhile are delivered on recovery | 🔵 (`tests/test_forward.py`, `tests/test_long_distance_link.py`) · ⚪ in a recorded arena run |
 | 21 | **Crash while saving memories** | Corrupt or partial store file at start-up | Atomic write + fsync + backup; corrupt files quarantined, backup restored | 🔵 |
-| 22 | **SLAM correction drifts** | Map-to-odometry correction grows | Loop closing disabled with accurate odometry (measured drift 4 cm instead of 1.15 m) | 🟢 |
-| 23 | **Writer destroyed out of radio reach** | Destroyed deep in the mine, its "dying gasp" cannot get out; it only falls silent | Once destroyed, a Writer that goes radio silent counts as lost: the robots are briefed anyway, since its memories are already out. An exploring Writer that is briefly silent behind a wall is not treated as lost | 🔵 · found in a recorded run |
+| 22 | **SLAM correction drifts** | Map-to-odometry correction grows | Loop closing disabled with accurate odometry  | ⚪ Gazebo setting, to re-measure on the arena |
+| 23 | **Writer destroyed out of radio reach** | Destroyed deep in the building, its "dying gasp" cannot get out; it only falls silent | Once destroyed, a Writer that goes radio silent counts as lost: the robots are briefed anyway, since its memories are already out. An exploring Writer that is briefly silent behind a wall is not treated as lost | 🔵 · found in a recorded run |
 | 24 | **A long robot cannot settle on a spot** | Nav2 reports no progress near a beacon, the fire stop or the parking spot | Intermediate beacons are passed within 1 m; a fire is approached in a straight line and the robot stops 2.45 m from it; an unknown parking spot is replaced by the nearest mapped free place | 🔵 straight fire approach · ⚪ pass-through and parking · found in recorded runs |
 
 ## Interpreting completion

@@ -52,7 +52,7 @@ pkill -KILL -f -- "^/opt/ros/[^ ]+/lib/.* __ns:=/(writer|executor|firebot)( |$)"
 # An older abruptly killed launch can leave the bridge outside install/ alive.
 # Scope cleanup to this demo's pair of Writer/Executor command topics.
 pkill -f '^/opt/ros/.*/lib/ros_gz_bridge/parameter_bridge /clock@rosgraph_msgs/msg/Clock.* /writer/cmd_vel@.* /executor/cmd_vel@' 2>/dev/null || true
-pkill -f "^gz sim -r .*mine\.sdf" 2>/dev/null || true
+pkill -f "^gz sim -r .*arena\.sdf" 2>/dev/null || true
 pkill -f '^gz sim server$' 2>/dev/null || true
 pkill -f '^gz sim gui$' 2>/dev/null || true
 # A Gazebo server that is still shutting down makes the next one hang at start-up

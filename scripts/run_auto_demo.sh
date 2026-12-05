@@ -46,20 +46,20 @@ if not os.path.exists(p):
 else:
     values = list(json.load(open(p)).values())
     types = {int(v.get("event_type", 0)) for v in values}
-    print(len(values), 1 if {1, 2, 4} <= types else 0)
+    print(len(values), 1 if {1, 3, 4} <= types else 0)
 PY2
 )
   read -r count event_ready <<<"${result:-0 0}"
   [[ "$event_ready" -eq 1 ]] && break
   sleep 1
 done
-[[ "$event_ready" -eq 1 ]] || { echo "[AutoDemo] Timed out waiting for VICTIM, GAS_HAZARD and FIRE memories"; exit 1; }
+[[ "$event_ready" -eq 1 ]] || { echo "[AutoDemo] Timed out waiting for VICTIM, BLOCKED_PATH and FIRE memories"; exit 1; }
 
 # Persistence is immediate, while the lossy RF model may need another
 # rebroadcast before the command post has both semantic memories to seed.
 gateway_events_ready=0
 for _ in {1..60}; do
-  if curl -fsS http://localhost:8081/api/state 2>/dev/null | python -c 'import json,sys; types={int(m.get("event_type",0)) for m in json.load(sys.stdin).get("memories",[])}; raise SystemExit(0 if {1,2,4} <= types else 1)' 2>/dev/null; then
+  if curl -fsS http://localhost:8081/api/state 2>/dev/null | python -c 'import json,sys; types={int(m.get("event_type",0)) for m in json.load(sys.stdin).get("memories",[])}; raise SystemExit(0 if {1,3,4} <= types else 1)' 2>/dev/null; then
     gateway_events_ready=1
     break
   fi
@@ -67,7 +67,7 @@ for _ in {1..60}; do
 done
 [[ "$gateway_events_ready" -eq 1 ]] || { echo "[AutoDemo] Command post did not receive all three semantic memories over RF"; exit 1; }
 
-echo "[AutoDemo] VICTIM, GAS_HAZARD and FIRE memories are persistent ($count total); injecting Writer failure."
+echo "[AutoDemo] VICTIM, BLOCKED_PATH and FIRE memories are persistent ($count total); injecting Writer failure."
 ./scripts/fail_writer.sh
 
 failed_seen=0

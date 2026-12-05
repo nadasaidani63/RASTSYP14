@@ -15,7 +15,7 @@ import math
 class BatterySpec:
     idle_pct_per_s: float = 0.03     # electronics, LiDAR, radio
     drive_pct_per_m: float = 0.3     # motors
-    tortuosity: float = 1.6          # tunnel route home vs straight line
+    tortuosity: float = 1.6          # corridor route home vs straight line
     safety_factor: float = 1.5
     floor_pct: float = 10.0
 

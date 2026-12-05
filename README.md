@@ -1,19 +1,19 @@
 # LivingMap
 
-**Spatial memory for emergency robots: TSYP14 mines & tunnels challenge**
+**Spatial memory for emergency robots: TSYP14 challenge, fire / hazardous building scenario**
 
 > If the Writer is lost, the map is not.
 
 Repository: **https://github.com/nadasaidani63/RASTSYP14**
 
-A **Writer** robot explores a mine without GPS. It builds a map, detects events (victims, fire,
+A **Writer** robot explores a collapsed, burning building without GPS. It builds a map, detects events (victims, fire,
 gas, blocked paths) and drops radio **beacons** that remember *what happened, where to go and
-when the memory was written*. The beacons relay these memories to a **gateway** at the mine
+when the memory was written*. The beacons relay these memories to a **gateway** at the building
 entrance, which converts positions to GPS and forwards them to a distant **command post**.
 The command post then briefs an **Executor** robot, which continues the mission using the
 inherited map and memories, acts on each target and writes the result back into the beacons.
 
-![LivingMap architecture: Writer and Executors inside the mine, beacon mesh, gateway and command post](docs/diagrams/architecture.svg)
+![LivingMap architecture: Writer and Executors inside the building, beacon mesh, gateway and command post](docs/diagrams/architecture.svg)
 
 ## Start here
 
@@ -60,7 +60,7 @@ planned exploration route.
 
 ![Six numbered steps: explore, record, relay, translate, brief and resolve; results return to the same beacons](docs/diagrams/data_flow.svg)
 
-1. **Explore.** The Writer maps the mine with LiDAR SLAM and frontier exploration.
+1. **Explore.** The Writer maps the arena with LiDAR SLAM along its route through the building.
 2. **Record.** On an event, it drops a beacon at a safe standoff and writes a 33-byte memory
    into it (event type, position, bearing and range to the event, severity, time). The beacon
    confirms the write.
@@ -83,7 +83,7 @@ recall reach the robots through the gateway heartbeat.
 - **Memory belongs to the environment.** Beacon records persist independently of the Writer.
 - **A beacon describes an event from a safe standoff.** Its position marks a place already reached;
   its bearing and range locate the event.
-- **The communication boundary is explicit.** Inside the mine, everything travels over the beacon
+- **The communication boundary is explicit.** Inside the building, everything travels over the beacon
   radio mesh; there is no direct robot–command-post link.
 - **Decisions stay with the right component.** The command post chooses the robot and ordered
   targets. Each Executor plans its own route through inherited beacons and avoids known hazards.

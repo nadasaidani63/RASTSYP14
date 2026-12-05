@@ -6,7 +6,7 @@ The command post also sends zero velocity directly on each robot's ``cmd_vel``
 latched path that makes robots cancel their navigation goals and stay stopped.
 
 The command post reaches the gateway over the long-distance link; the gateway
-broadcasts on the mine radio. Only robots the mesh can currently route to will
+broadcasts on the inside radio. Only robots the mesh can currently route to will
 hear it, and the acknowledgement says exactly which ones.
 """
 from __future__ import annotations

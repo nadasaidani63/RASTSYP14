@@ -16,7 +16,7 @@ from living_map_command_post.scenario import scenario_is_current
 
 
 # Demo speed presets: (linear m/s, angular rad/s). "normal" is the validated
-# 4 October configuration; faster presets shorten the demo.
+# validated configuration; faster presets shorten the demo.
 SPEED_PRESETS = {
     "normal": (0.55, 1.0),
     "fast": (0.8, 1.4),
@@ -303,7 +303,7 @@ def generate_launch_description() -> LaunchDescription:
                 "gateway_x": float(load_anchor(gps_anchor)["map_x"]),
                 "gateway_y": float(load_anchor(gps_anchor)["map_y"]),
                 "rf_config": rf_config,
-                # Rock walls of the simulated world attenuate the radio channel.
+                # Walls of the simulated world attenuate the radio channel.
                 "world_file": world,
             }],
             output="screen",

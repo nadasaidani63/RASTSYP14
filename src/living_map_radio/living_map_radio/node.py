@@ -28,7 +28,7 @@ def _frame_bytes(data) -> bytes:
 
 
 class Radio(Node):
-    """The radio channel of the disconnected mine.
+    """The radio channel of the disconnected building.
 
     It is the only path between the inside (Writer, Executor, beacons) and the
     Outside Network gateway. Beacon frames are flooded through the beacon
@@ -38,8 +38,8 @@ class Radio(Node):
 
     def __init__(self) -> None:
         super().__init__("radio", namespace="/living_map")
-        self.declare_parameter("gateway_x", -1.5)
-        self.declare_parameter("gateway_y", 0.0)
+        self.declare_parameter("gateway_x", 4.4)    # config/gps_anchor.yaml (arena home room)
+        self.declare_parameter("gateway_y", -5.2)
         self.declare_parameter("rf_config", "config/rf.yaml")
         self.declare_parameter("world_file", "")
         self.declare_parameter("map_period_sec", 2.0)

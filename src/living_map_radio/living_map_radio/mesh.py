@@ -1,9 +1,9 @@
-"""Beacon-to-beacon radio mesh between the disconnected mine and the gateway.
+"""Beacon-to-beacon radio mesh between the disconnected building and the gateway.
 
 Every deployed beacon is a small store-and-forward radio. A beacon's periodic
 advertisement is flooded: each live beacon that hears a frame for the first
 time in that advertising round re-transmits it once, so a memory written deep
-in the mine reaches the gateway hop by hop even when no direct path exists.
+in the building reaches the gateway hop by hop even when no direct path exists.
 Frames are relayed unmodified, so the originator's CRC32 protects the payload
 end to end.
 

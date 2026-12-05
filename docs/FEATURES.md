@@ -59,7 +59,7 @@
 
 | Feature | Description |
 |---|---|
-| Wall-aware propagation | Rock walls attenuate RF signal; segment crossing detection |
+| Wall-aware propagation | Walls attenuate RF signal; segment crossing detection |
 | Relay topology | Beacons relay through mesh; destroyed relay routed around or reported unreachable |
 | RSSI modelling | Piecewise RF curve with distance and wall attenuation |
 | Best route selection | Robot telemetry uses best mesh route to gateway |
@@ -213,5 +213,5 @@
 | LoRa bridge | `lora_bridge` gives the real radio the same ROS topics as the simulated mesh, on the Writer, Executor and gateway |
 | Confirmed writes | WRITE and RESOLVE/SUSPECT are resent until the beacon's advertisement confirms them |
 | Robot telemetry over LoRa | Robot status travels as ADVERT frames with reserved IDs (0xFF00 and above), relayed by the beacons unchanged |
-| Gateway heartbeat | Carries the E-STOP and recall flags to the robots inside the mine |
+| Gateway heartbeat | Carries the E-STOP and recall flags to the robots inside the building |
 | Store-and-forward uplink | `living_map_uplink`: TCP link between gateway and command post, buffered on both ends during outages |

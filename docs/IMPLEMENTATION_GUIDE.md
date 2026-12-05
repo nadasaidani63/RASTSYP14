@@ -1,7 +1,7 @@
 # Building the LivingMap prototype: step-by-step implementation guide
 
 This guide turns the repository into the working prototype: two robots (Writer and Executor),
-five LoRa beacons, a gateway at the mine entrance and a command post. Follow the steps in order:
+five LoRa beacons, a gateway at the arena entrance and a command post. Follow the steps in order:
 each one ends with a check, so a problem is found where it appears.
 
 The same software runs in simulation and on the robots. The decision-making code (Writer
@@ -20,7 +20,7 @@ layer that touches the world changes:
 | Executor localization | shared simulated odometry | AMCL in the Writer's map |
 
 ```
-            MINE SIDE  (ROS_DOMAIN_ID=42, Wi-Fi only at the entrance)          OUTSIDE (ROS_DOMAIN_ID=43)
+            INSIDE     (ROS_DOMAIN_ID=42, Wi-Fi only at the entrance)          OUTSIDE (ROS_DOMAIN_ID=43)
  ┌──────────── Writer (Pi 4) ──────────┐                                ┌──── Command-post laptop ────┐
  │ SLAM Toolbox · Nav2 · writer ·       │                                │ command_post + dashboard    │
  │ frontier explorer · beacon_manager   │     ┌── Gateway laptop ──┐     │   http://localhost:8081     │
@@ -353,7 +353,7 @@ On the Writer also check the sensors in `ros2 topic echo /writer/payload/events`
 | Gateway position in the map | `map_x`, `map_y` in the same file (the Writer's start pose is the map origin) |
 | Arena layout, robot start positions, event markers | `config/arena/arena.yaml`: see [the arena page](ARENA.md). Correct it to the built arena |
 | Executor waiting position | from `executor_start` in `config/arena/arena.yaml` (override with `start_x`, `start_y`, `start_yaw` of `hw_executor.launch.py`) |
-| ROS domains | mine side (Writer, Executor, gateway): `export ROS_DOMAIN_ID=42`; command post: `export ROS_DOMAIN_ID=43` |
+| ROS domains | inside (Writer, Executor, gateway): `export ROS_DOMAIN_ID=42`; command post: `export ROS_DOMAIN_ID=43` |
 
 Before each run, send `ERASE` to every beacon (memories are kept in flash on purpose), and
 give the 5 switched-on beacons to the teammate who follows the Writer (Step 8).
@@ -391,7 +391,7 @@ What happens:
 6. The dashboard shows the robots, memories and results live; E-STOP and recall reach the robots
    through the gateway heartbeat within 5 s.
 
-**What travels where:** inside the mine everything goes by LoRa through the beacons (memories,
+**What travels where:** inside the arena everything goes by LoRa through the beacons (memories,
 writes, write-backs, robot telemetry every 5 s, gateway heartbeat with E-STOP and recall).
 The entrance Wi-Fi carries only the briefing and the Writer's map. The gateway ↔ command post
 link is TCP with store and forward (outages are buffered on both ends).
