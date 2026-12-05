@@ -19,7 +19,7 @@ def manager(capacity=1, items=None):
         writer_state="ONLINE", writer_failed=False, get_logger=lambda: Mock(),
         get_parameter=lambda name: SimpleNamespace(value=1.),
         _publish_memory=Mock(), _publish_frame=Mock(), _deploy=Mock(return_value=2))
-    def store(packet):
+    def store(packet, *, job=None):
         e.items[packet.beacon_id] = packet
     e._store_and_send = Mock(side_effect=store)
     for name in ["_duplicate", "_reuse_navigation_beacon", "_deploy_event", "_record_event"]:

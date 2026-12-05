@@ -18,7 +18,9 @@ def writer():
         sec = int(now[0])
         return Time(sec=sec, nanosec=round((now[0] - sec) * 1e9))
     w = SimpleNamespace(
-        failed=False, failed_at=None, failure_reason="", stuck=False, stuck_reason="",
+        failed=False,
+        estopped=False,
+        failed_at=None, failure_reason="", stuck=False, stuck_reason="",
         enabled=True, explorer_state="NAVIGATING", sortie_started=True,
         cmd=Mock(), status=Mock(), failed_pub=Mock(), stuck_pub=Mock(), enabled_pub=Mock(),
         detector=Mock(), battery=SimpleNamespace(level=100.), _update_battery=Mock(),
